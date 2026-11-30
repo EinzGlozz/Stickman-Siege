@@ -191,6 +191,11 @@
 @media(prefers-reduced-motion:reduce){.menu-screen::before,.panel-screen::before,.menu-figure .figure-glow,.menu-figure .figure-target,.primary-button,.primary-button::after,.secondary-button,.secondary-button::after,.shop-buy::after,.tutorial-action::after,.fire-button{animation:none!important}.primary-button,.secondary-button,.shop-buy,.tutorial-action,.map-card,.level-card,.settings-tabs button{transition:none!important}}
 #app{min-height:0}
 #game{position:absolute;inset:0;width:100%;height:100%}
+@media(orientation:landscape){
+  #app.playfield-active{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+  .playfield-active .tutorial-card{touch-action:pan-y;overscroll-behavior:contain}
+  .playfield-active .tutorial-card button,.playfield-active #pauseBtn{touch-action:manipulation}
+}
 
 /* The news panel is always dismissible; it never sits inside a live fight. */
 .updates-link{min-width:88px;min-height:48px;padding:8px 13px;margin-left:auto;margin-right:10px;border:1px solid #527481;background:#132d3c;color:#d8f4f0;font:700 14px/1.2 system-ui,sans-serif;letter-spacing:.05em;cursor:pointer}

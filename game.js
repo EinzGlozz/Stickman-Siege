@@ -2,7 +2,7 @@
   'use strict';
   const C=window.SiegeCore, $=id=>document.getElementById(id);
   if(!C) throw new Error('SiegeCore fehlt');
-  const canvas=$('game'),ctx=canvas.getContext('2d');
+  const app=$('app'),canvas=$('game'),ctx=canvas.getContext('2d');
   const screens=['menu','levelsScreen','shopScreen','settingsScreen','adminScreen','tutorialScreen','pauseScreen','resultScreen','updatesScreen','raceScreen','studioScreen','careerScreen'];
   let regular;
   try{regular=C.sanitizeSave(JSON.parse(localStorage.getItem('stickman-siege-v3')||localStorage.getItem('stickman-siege-v1')||'{}'));}
@@ -239,7 +239,18 @@
     }
     renderCombo();
   }
-  function showScreen(id){if(id&&id!=='tutorialScreen')resetControls();state.screen=id;for(const s of screens)$(s).classList.toggle('hidden',s!==id);if(id)$(id).scrollTop=0;const active=state.mode==='playing'||state.mode==='tutorial';$('hud').classList.toggle('hidden',!active&&state.mode!=='paused'||!!id&&id!=='pauseScreen'&&id!=='tutorialScreen');$('mobileControls').classList.toggle('hidden',!active||!!id&&id!=='tutorialScreen');renderCombo();}
+  function showScreen(id){
+    if(id&&id!=='tutorialScreen')resetControls();
+    state.screen=id;
+    for(const s of screens)$(s).classList.toggle('hidden',s!==id);
+    if(id)$(id).scrollTop=0;
+    const active=state.mode==='playing'||state.mode==='tutorial';
+    const inField=active&&(!id||id==='tutorialScreen');
+    app.classList.toggle('playfield-active',inField);
+    $('hud').classList.toggle('hidden',!active&&state.mode!=='paused'||!!id&&id!=='pauseScreen'&&id!=='tutorialScreen');
+    $('mobileControls').classList.toggle('hidden',!inField);
+    renderCombo();
+  }
   function renderMenu(){
     const info=C.levelInfo(Math.min(save.unlocked,C.MAX_LEVEL));
     $('menuCoins').textContent=adminMode?'∞':save.coins;
@@ -1681,12 +1692,14 @@
   }
   addEventListener('pointerup',releasePointer);
   addEventListener('pointercancel',releasePointer);
-  for(const target of [canvas,stick,fire]){
-    target.addEventListener('lostpointercapture',releasePointer);
-    for(const name of ['dblclick','contextmenu','gesturestart','gesturechange']){
-      target.addEventListener(name,event=>{if(gameplayActive())event.preventDefault();},{passive:false});
-    }
+  for(const target of [canvas,stick,fire])target.addEventListener('lostpointercapture',releasePointer);
+  for(const name of ['dblclick','contextmenu','gesturestart','gesturechange']){
+    app.addEventListener(name,event=>{if(gameplayActive())event.preventDefault();},{passive:false});
   }
+  // Safari can zoom before a dblclick event is dispatched.
+  app.addEventListener('touchend',event=>{
+    if(gameplayActive()&&!event.target.closest('button:not(#fireBtn)'))event.preventDefault();
+  },{passive:false});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){resetControls();if(state.mode==='playing')pause();}});
   addEventListener('pagehide',()=>{flushCareer();resetControls();});
   if(location.hostname==='localhost'||location.hostname==='127.0.0.1')window.__SIEGE_QA__={

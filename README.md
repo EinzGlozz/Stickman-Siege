@@ -1,10 +1,9 @@
-# Stickman Siege v22
+# Stickman Siege v23
 
-## Neue Figuren
+## Safari-Zoomschutz
 
-- Überarbeiteter Stickman mit Visier, Ausrüstung und weicheren Laufbewegungen.
-- Erkennbare Silhouetten und Ausrüstung für Monster sowie eigene Boss-Kronen je Karte.
-- Die neuen Figuren erscheinen auch in der Vorschau des Skin-Studios.
+- Das laufende Spiel und das Tutorial blockieren unbeabsichtigte Safari-Zoomgesten.
+- Der Browser-Zoom bleibt in den Menüs verfügbar.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 
