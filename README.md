@@ -1,4 +1,4 @@
-# Stickman Siege · Version 12
+# Stickman Siege · Version 24
 
 Ein 2D-Stickman-Shooter für Handy und Computer. Du kämpfst gegen Zombies, Skelette, Ghule, Golems, Geister und Dämonen, sammelst Münzen, XP und animierte Powerups, kaufst Upgrades und besiegst Kartenbosse.
 
@@ -6,17 +6,63 @@ Ein 2D-Stickman-Shooter für Handy und Computer. Du kämpfst gegen Zombies, Skel
 
 **Spiel-Link:** [Stickman Siege öffnen](https://stickman-siege-2d-20261106.bestcurry2.chatgpt.site/)
 
-**Nur Querformat:** Halte das Handy quer. Im Hochformat zeigt das Spiel einen Drehhinweis und hält den laufenden Kampf an. Die installierte Web-App fordert auf unterstützten Geräten Querformat an.
+**Nur Querformat.** Im Hochformat erscheint der Drehhinweis und ein laufender Kampf hält an. Die installierte Web-App fordert auf unterstützten Geräten Querformat an.
 
-Diese ChatGPT-Site ist derzeit für den Besitzerzugang freigegeben. Öffne den Link auf dem Handy im Browser und melde dich bei Bedarf mit demselben ChatGPT-Konto an.
+Die Web-Version läuft lokal in deinem Browser. Spielstände und Einstellungen bleiben im Browserspeicher des jeweiligen Geräts. Für einen Gerätewechsel gibt es die Sicherung in den Einstellungen.
 
 | Gerät | Installation |
 | --- | --- |
 | **Android** | Den Spiel-Link in **Chrome** öffnen → Menü **⋮** → **App installieren** oder **Zum Startbildschirm hinzufügen**. |
 | **iPhone / iPad** | Den Spiel-Link in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**. |
-| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v12.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
+| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v24.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
 
-Android und iOS verwenden dieselbe installierbare Web-App (PWA). Es gibt in dieser Version keine signierte APK- oder IPA-Datei. Für eine eigenständige Store-App wären Android-Buildwerkzeuge beziehungsweise ein Apple-Entwicklerkonto und Code-Signierung nötig. Das PC-ZIP enthält die Spieldateien für die Offline-Nutzung.
+Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusätzlich eine ältere [Test-APK mit Nachtgarten](https://github.com/EinzGlozz/Stickman-Siege/blob/codex/android-apk/README-ANDROID.md). Die jüngsten Änderungen sind in der Web-App und im aktuellen PC-ZIP enthalten.
+
+## Releases v13 bis v24
+
+| Version | Änderungen |
+| --- | --- |
+| [v24](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v24) | Kompaktes Tutorial |
+| [v23](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v23) | Safari-Zoomschutz |
+| [v22](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v22) | Neue Figuren |
+| [v21](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v21) | Aufträge und Siege Pass |
+| [v20](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v20) | Spiel im Querformat |
+| [v19](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v19) | Skin-Studio, Themes und Touch-Steuerung |
+| [v18](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v18) | Kürzeres Patch-Archiv |
+| [v17](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v17) | Blätterbares Patch-Archiv |
+| [v16](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v16) | Menüs und Munitionsanzeige |
+| [v15](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v15) | Wochenliste, Geister und Wellenwahl |
+| [v14](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v14) | Kompakte Patch Notes |
+| [v13](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v13) | Nachtgarten und Kampf-Balance |
+
+## Aufträge und Siege Pass
+
+- Drei Wochenaufträge und drei dauerhafte Meilensteine stehen unter **Aufträge** im Hauptmenü. Abgeholte Ziele geben Münzen und einen Passpunkt. Kampagnenziele zählen normale Kämpfe, Nachtgarten-Ziele zählen deine geschafften Wellen.
+- Die Wochenziele beginnen montags um 00:00 Uhr UTC neu. Die Passpunkte und bereits abgeholten Passbelohnungen bleiben bestehen.
+- Der kostenlose **Siege Pass „Aufbruch“** hat sechs Stufen. Neben Münzen gibt es den Treffer-Effekt **Nachleuchten** und den Hintergrund **Polarlicht**. Freigeschaltete Kosmetik lässt sich im Studio aktivieren.
+
+## Skin-Studio
+
+- **Eigener Skin.** Wähle über **Studio** je eine Farbe für Kopf, Körper, Arme und Beine. Drei Plätze sowie die Muster „Ohne Muster“ und „Streifen“ sind frei. „Punkte“ kostet 120 Münzen. Zwei weitere Plätze kosten nacheinander 250 und 450 Münzen. „Speichern & tragen“ aktiviert den Entwurf. „Zurücksetzen“ setzt den offenen Entwurf auf die Standardfarben.
+- **Themes & Effekte.** Drei zusätzliche Hintergründe kosten 180 bis 340 Münzen, drei Trefferstile 120 bis 240 Münzen. Jede Option ist vor dem Kauf in der Vorschau sichtbar. Kosmetik und Münzstand werden zusammen lokal gespeichert und in Spielstandsicherungen übernommen.
+- **Vorhandene Skins.** Freigeschaltete Skins findest du weiterhin unter **Upgrades & Skins → Skins**. Dein eigener Skin nutzt die bereits ausgerüstete Spezialattacke.
+
+## Neu im Nachtgarten
+
+- **Wochenliste und Geisterrennen.** Die meisten geschafften Wellen zählen, bei Gleichstand entscheidet die kürzere Spielzeit. Dein Wochenrekord erscheint ab der ersten geschafften Welle. Die Liste wechselt montags um 00:00 Uhr UTC.
+- **Mit Freunden vergleichen.** Öffne im Hauptmenü „Bestenliste“, wähle optional einen Spitznamen und tippe auf „Lauf teilen“. Empfänger laden die JSON-Datei über „Datei öffnen“ und wählen „Geist starten“. Die Rangliste ist lokal, importierte Rekorde sind ungeprüft. Die Spur zeigt die ersten 30 Minuten. Zwischen den Wellen siehst du den Zeitabstand zum Geist.
+- **Wellenwahl.** Zwischen regulären Wellen stehen Standard, XP-Rausch mit doppelter XP bei 18 % mehr Gegnertempo und Schwarm mit zwei zusätzlichen Gegnern bei 20 % mehr Münzen pro Gegner zur Wahl. Die Auswahl gilt jeweils eine Welle.
+- **Kill-Serien.** Ein Abschuss innerhalb von zehn aktiven Sekunden verlängert die Serie. Die Tonhöhe steigt, und alle fünf Abschüsse gibt es einen zusätzlichen Effekt.
+
+## Kampf-Update vom 29.11.2026
+
+- **Fünf Salven:** Über der Figur zeigen fünf beleuchtete Segmente die übrigen Salven. Nach dem fünften Schuss lädt das Magazin automatisch 1,8 Sekunden nach. Schrot und gleichzeitig feuernde Waffen verbrauchen zusammen eine Salve. Automatische Perks bleiben unabhängig.
+- **Langsamere normale Schüsse:** Die Grundintervalle sind um 50 % länger. Der Blaster schießt ohne Upgrades alle 0,645 statt 0,43 Sekunden. Auch mit Upgrades bleibt eine Mindestpause bestehen.
+- **Dauerfeuer abgeschwächt:** Vier Sekunden lang höchstens 25 % kürzere Schusspausen, statt der bisherigen festen 0,085 Sekunden. Magazin und Nachladen gelten weiter. Das Einsammeln setzt weder Munition noch laufende Cooldowns zurück.
+- **Kompakte Patch Notes:** Kurze Stichpunkte mit kleinen Illustrationen für Magazin, Feuer-Balance und Nachtgarten. Die Übersicht erscheint einmal pro Update, lässt sich sofort per X, Escape oder „Schließen“ schließen und im Hauptmenü über „Updates“ erneut öffnen.
+- **Nachtgarten:** Eigenständiger Endlosmodus mit unbegrenzt steigenden Wellen und Bossen alle fünf Wellen. Käufe gelten nur für den aktuellen Lauf und verändern die Kampagnen-Upgrades nicht.
+
+Die Überprüfung und ihre Grenzen stehen in [gameforge/COMBAT_UPDATE_20261129.md](gameforge/COMBAT_UPDATE_20261129.md).
 
 ## Neu in Version 12
 
@@ -62,7 +108,7 @@ Android und iOS verwenden dieselbe installierbare Web-App (PWA). Es gibt in dies
 
 - **6 Karten mit je 30 Levels:** Grasland, Wüste, Friedhof, Vulkaninsel, Frostfestung und Neonruinen. Level 30 jeder Karte enthält einen Boss und schaltet die nächste Karte frei.
 - **Monster mit eigenen Angriffen:** Zombies und Ghule greifen im Nahkampf an, Skelette schießen Pfeile. Jeder Kartenboss besitzt eine eigene normale und eine eigene Superattacke: Dornen/Wurzeln, Sandlanzen/Sandsturm, Geister/Grabruf, Lavakugel/Eruption, Eissplitter/Frostnova oder Energiestrahl/Kreuzblitz. Die Angriffe werden vor dem Treffer sichtbar angekündigt.
-- **Schwierigere Wellen:** Mehr Gegner pro Welle, etwas stärkere Gegner in späteren Wellen und längere normale Schusspausen. Das Powerup Dauerfeuer bleibt deutlich schneller.
+- **Schwierigere Wellen:** Mehr Gegner pro Welle, etwas stärkere Gegner in späteren Wellen und längere normale Schusspausen. Dauerfeuer gibt einen begrenzten, vorübergehenden Tempovorteil.
 - **Beute und Entwicklung:** Jeder besiegte Gegner lässt Münzen und XP fallen. Dazu kommen zufällige Powerups wie 4 Sekunden Dauerfeuer, Unsterblichkeit, Doppelschaden, Super-Magnet und Zeitlupe.
 - **Ausrüstung:** Acht teurer werdende Upgrades, sechs Waffen, drei gleichzeitig ausrüstbare Waffen und zwei automatische Perks wie Pfeile, Ziegel oder Fußbälle.
 - **Skins:** Spider-Man, Batman, Wolverine, Hulk, Iron Man, Thor und Schattenninja kosten Münzen und besitzen eigene Spezialattacken und Animationen. Die Figuren sind Fan-Inhalte; es besteht keine Verbindung zu den Rechteinhabern.
@@ -76,7 +122,7 @@ Android und iOS verwenden dieselbe installierbare Web-App (PWA). Es gibt in dies
 | Handy | Linker Joystick | Rechter Feuer-Button | Taste oben rechts |
 | Computer | WASD oder Pfeiltasten | Leertaste oder Mausklick | P oder Escape |
 
-Die Tastaturbelegung und die Positionen der Handy-Buttons lassen sich im Einstellungsmenü ändern. Nach dem ersten Laden können die Dateien über den Service Worker offline verfügbar sein. Spielstände werden lokal im jeweiligen Browser gespeichert.
+Unter **Einstellungen → Handy-Steuerung** kannst du Positionen, Joystick-Radius und Totzone anpassen. Halte Feuer und Stick gleichzeitig, um dich beim Schießen zu bewegen. Unter **Grafik** findest du „Bewegung reduzieren“. Die [Handy-Prüfliste](gameforge/MOBILE_QA.md) beschreibt die noch offenen Gerätetests.
 
 ## Entwicklung und Tests
 

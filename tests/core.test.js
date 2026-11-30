@@ -2,6 +2,114 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('../dist/core.js');
 
+test('weekly quests reward coins and one pass point once, then reset independently of the pass',()=>{
+  const week='2026-11-30',nextWeek='2026-12-07',save=C.defaultSave();
+  save.career=C.sanitizeCareer(null,week);
+  save.career.weekly.kills=39;save.career.totals.kills=39;
+  assert.equal(C.claimQuest(save,'weekly','patrol',0,week),null);
+  save.career.weekly.kills=40;
+  const earned=C.claimQuest(save,'weekly','patrol',0,week);
+  assert.equal(earned.coins,80);assert.equal(earned.career.points,1);
+  assert.equal(C.claimQuest(earned,'weekly','patrol',0,week),null);
+  assert.equal(save.coins,0);
+  const monday=C.sanitizeCareer(earned.career,nextWeek);
+  assert.equal(monday.weekly.kills,0);assert.equal(monday.totals.kills,39);
+  assert.deepEqual(monday.claimedWeekly,[]);assert.equal(monday.points,1);
+  assert.equal(C.claimQuest(earned,'weekly','nightwatch',1,week),null);
+  assert.ok(C.claimQuest(earned,'weekly','nightwatch',2,week));
+});
+
+test('pass rewards are free, claimable once, and exclusive looks survive backup',()=>{
+  const save=C.defaultSave();
+  assert.ok(!save.looks.owned.effect.includes('afterglow'));
+  assert.equal(C.unlockLook(save,'effect','afterglow'),null);
+  assert.equal(C.claimPass(save,'vanguard'),null);
+  save.career.points=7;
+  const reward=C.claimPass(save,'vanguard');
+  const result=C.claimPass(reward,'warden');
+  assert.equal(C.claimPass(result,'vanguard'),null);
+  assert.equal(result.coins,0);
+  assert.deepEqual(result.upgrades,save.upgrades);
+  const restored=C.readBackup(JSON.parse(JSON.stringify(C.createBackup(result))));
+  assert.ok(restored.looks.owned.effect.includes('afterglow'));
+  assert.ok(restored.looks.owned.background.includes('aurora'));
+  assert.equal(restored.career.points,7);
+});
+
+test('custom skins and visual unlocks survive save and backup round trips without changing legacy equipment',()=>{
+  const legacy=C.defaultSave();
+  delete legacy.looks;
+  legacy.coins=930;legacy.skin='bat';legacy.ownedSkins.push('bat','thor');legacy.unlocked=42;
+  const migrated=C.sanitizeSave(legacy);
+  assert.equal(migrated.skin,'bat');
+  assert.deepEqual(migrated.ownedSkins,legacy.ownedSkins);
+  assert.equal(migrated.looks.slots.length,3);
+  const unlocked=C.unlockLook(migrated,'pattern','dots');
+  unlocked.looks.slots[2]={head:'#ABCDEF',body:'#032433',arms:'#bc7c68',legs:'#bed343',pattern:'dots'};
+  unlocked.looks.activeSlot=2;
+  const reloaded=C.sanitizeSave(JSON.parse(JSON.stringify(unlocked)));
+  assert.deepEqual(C.readBackup(JSON.parse(JSON.stringify(C.createBackup(unlocked)))),reloaded);
+  assert.deepEqual(reloaded.looks.slots[2],{...unlocked.looks.slots[2],head:'#abcdef'});
+  assert.equal(reloaded.looks.activeSlot,2);
+  assert.equal(reloaded.skin,'bat');
+  assert.equal(reloaded.unlocked,42);
+  const malformed=C.sanitizeLooks({slots:[{head:'not-a-color',pattern:'dots'}],activeSlot:5,background:'midnight'});
+  assert.deepEqual(malformed.slots[0],C.freshSkin());
+  assert.equal(malformed.activeSlot,null);
+  assert.equal(malformed.background,'map');
+});
+
+test('visual purchases deduct the listed price once and cannot spend locked or missing coins',()=>{
+  const save=C.defaultSave();save.coins=1000;
+  const theme=C.unlockLook(save,'background','midnight');
+  assert.equal(save.coins,1000);
+  assert.equal(theme.coins,820);
+  assert.equal(C.unlockLook(theme,'background','midnight'),null);
+  assert.equal(C.unlockLook(theme,'effect','missing'),null);
+  const effect=C.unlockLook(theme,'effect','sparks');
+  assert.equal(effect.coins,640);
+  effect.looks.background='midnight';effect.looks.effect='sparks';
+  const expanded=C.unlockLook(effect,'slot',3);
+  assert.equal(expanded.coins,390);
+  assert.equal(expanded.looks.slots.length,4);
+  assert.equal(C.unlockLook(expanded,'slot',4),null);
+  assert.equal(C.unlockLook(expanded,'slot',3),null);
+  const loaded=C.sanitizeSave(JSON.parse(JSON.stringify(expanded)));
+  assert.equal(loaded.looks.background,'midnight');assert.equal(loaded.looks.effect,'sparks');
+  assert.deepEqual(loaded.upgrades,save.upgrades);
+});
+
+test('joystick uses a radial deadzone, preserves partial speed, and caps diagonals',()=>{
+  assert.equal(C.joystickVector(3,0,40,.2).x,0);
+  assert.deepEqual(C.joystickVector(24,0,40,.2),{x:.5,y:0,offsetX:24,offsetY:0});
+  const diagonal=C.joystickVector(120,-120,40,.2);
+  assert.ok(Math.abs(Math.hypot(diagonal.x,diagonal.y)-1)<1e-9);
+  assert.ok(Math.abs(Math.hypot(diagonal.offsetX,diagonal.offsetY)-40)<1e-9);
+  assert.equal(C.joystickVector(Infinity,0,40,.2).x,0);
+});
+
+test('weekly races change on Monday UTC and rank wave first, then time',()=>{
+  assert.equal(C.raceWeek(Date.parse('2026-12-06T23:59:59Z')),'2026-11-30');
+  assert.equal(C.raceWeek(Date.parse('2026-12-07T00:00:00Z')),'2026-12-07');
+  const many=Array.from({length:12},(_,i)=>({id:`ghost-${i}`,wave:4,ticks:100-i}));
+  const high={id:'high-wave',wave:5,ticks:500};
+  const result=C.rankGhosts([...many,high,{...high,ticks:600}]);
+  assert.equal(result.length,10);
+  assert.deepEqual(result.slice(0,3),[high,many[11],many[10]]);
+});
+
+test('imported ghosts validate their week, trajectory and checkpoint times',()=>{
+  const week='2026-11-30';
+  const ghost={format:C.RACE.format,version:1,id:'ghost-test-123',week,name:'Test',wave:2,ticks:100,splits:[50,100],path:[1100,1100,1200,1100]};
+  const valid=C.readGhost(ghost,week);
+  assert.deepEqual(C.ghostPosition(valid.path,.25),{x:1150,y:1100});
+  assert.equal(C.ghostPosition(valid.path,1),null);
+  assert.throws(()=>C.readGhost(ghost,'2026-12-07'),/anderen Woche/);
+  for(const patch of [{path:[1100,2201]},{path:[1100]},{path:Array(100).fill(1200)},{ticks:-1},{splits:[100,50]},{splits:[50,99]}]){
+    assert.throws(()=>C.readGhost({...ghost,...patch},week),/Ungültige Geisterdatei/);
+  }
+});
+
 test('six maps contain thirty levels each and finish with a boss', () => {
   assert.equal(C.MAX_LEVEL, 180);
   assert.equal(new Set(C.MAPS.map(m => m.id)).size, 6);
@@ -65,16 +173,22 @@ test('upgrades become more expensive and XP requirements increase', () => {
   assert.ok(C.pointCost(3) > C.pointCost(1));
 });
 
-test('normal shots have a cooldown and rapid fire has a safe fixed interval', () => {
-  assert.equal(C.weaponInterval(C.WEAPONS.find(w => w.id === 'pistol'), 0, false), 0.43);
+test('normal shots are slower and rapid fire stays a bounded weapon-specific bonus', () => {
+  assert.equal(C.weaponInterval(C.WEAPONS.find(w => w.id === 'pistol'), 0, false), 0.645);
   for (const weapon of C.WEAPONS) {
     const normal = C.weaponInterval(weapon, 0, false);
     const rapid = C.weaponInterval(weapon, 0, true);
-    assert.ok(normal >= 0.12);
-    assert.equal(rapid, 0.085);
+    assert.ok(normal > weapon.rate);
+    assert.ok(rapid >= normal * 0.75);
+    assert.ok(rapid >= 0.20);
     assert.ok(rapid < normal);
     assert.ok(C.weaponInterval(weapon, 5, false) <= normal);
+    for(let level=0;level<=8;level++){
+      const n=C.weaponInterval(weapon,level,false),r=C.weaponInterval(weapon,level,true);
+      assert.ok(n>=0.24);assert.ok(r>=0.20);assert.ok(r>=n*0.75&&r<=n);
+    }
   }
+  assert.equal(C.COMBAT.magazineSize,5);assert.equal(C.COMBAT.reloadSeconds,1.8);
 });
 
 test('saved data is bounded and cannot equip unowned items', () => {

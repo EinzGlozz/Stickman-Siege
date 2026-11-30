@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080f1d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,38 +29,263 @@
       <div id="bossHud" class="boss-hud hidden"><span id="bossName">BOSS</span><div class="boss-track"><div id="bossFill"></div></div></div>
       <div id="buffBar" class="buff-bar"></div>
     </div>
+    <div id="challengeHud" class="challenge-hud hidden"></div>
   </div>
   <div id="toast" class="toast hidden"></div>
+  <div id="comboBadge" class="combo-badge hidden"></div>
   <div id="mobileControls" class="mobile-controls hidden">
     <div id="joystick" class="joystick" aria-label="Bewegen"><div id="joystickKnob" class="joystick-knob"></div></div>
-    <button id="fireBtn" class="fire-button" aria-label="Schießen"><span>◎</span><small>FEUER</small></button>
+    <button id="fireBtn" class="fire-button" aria-label="Schießen"><span aria-hidden="true">◎</span></button>
   </div>
   <section id="menu" class="screen menu-screen">
-    <div class="screen-content">
-      <div class="menu-top"><div class="brand-mark"><span class="brand-cross">✛</span> ARCADE / MONSTER SIEGE</div><div class="menu-coins"><span class="coin-icon">◆</span><span id="menuCoins">0</span></div></div>
-      <div class="hero"><div class="hero-kicker"><i></i> 6 KARTEN · 180 MISSIONEN</div><h1>STICKMAN<br><em>SIEGE</em><button id="adminTrigger" class="title-dot admin-trigger" type="button" aria-label="Roter Punkt: zweimal tippen für das Admin-Menü">.</button></h1><p>Besiege Monster, sammle XP und Münzen, rüste mehrere Waffen aus und erobere jede Karte.</p></div>
-      <div class="menu-actions">
-        <button id="playBtn" class="primary-button"><span>SPIEL STARTEN</span><span class="button-arrow">↗</span></button>
-        <button id="levelsBtn" class="secondary-button">KARTEN & LEVELS <span>▦</span></button>
-        <button id="shopBtn" class="secondary-button">UPGRADES & SKINS <span>✦</span></button>
-        <button id="settingsBtn" class="secondary-button">EINSTELLUNGEN <span>⚙</span></button>
-        <button id="tutorialBtn" class="secondary-button">TUTORIAL <span>?</span></button>
+    <div class="home-shell">
+      <header class="home-header">
+        <h1 class="home-title">STICKMAN <em>SIEGE</em><button id="adminTrigger" class="admin-trigger" type="button" aria-label="Roter Punkt: zweimal tippen für das Admin-Menü">.</button></h1>
+        <div class="home-tools">
+          <div class="menu-coins" aria-label="Münzen"><span class="coin-icon" aria-hidden="true">◆</span><span id="menuCoins">0</span></div>
+          <button id="updatesBtn" class="home-tool" type="button">Updates</button>
+          <button id="settingsBtn" class="home-tool" type="button" aria-label="Einstellungen">⚙</button>
+        </div>
+      </header>
+      <div class="home-body">
+        <section class="home-section" aria-labelledby="homePlayTitle">
+          <h2 id="homePlayTitle">Spielen</h2>
+          <button id="playBtn" class="home-mode home-campaign" type="button">
+            <span class="home-mode-title">Kampagne</span><small id="progressText">Grasland · Level 01 / 30</small>
+          </button>
+          <button id="endlessBtn" class="home-mode home-endless" type="button">
+            <span class="home-mode-title">Nachtgarten</span><small id="endlessBest">Rekord: 0 Wellen</small>
+          </button>
+        </section>
+        <section class="home-section home-career" aria-labelledby="homeCareerTitle">
+          <h2 id="homeCareerTitle">Dein Fortschritt</h2>
+          <div class="home-spotlights">
+            <button id="questBtn" class="home-spot home-quest" type="button"><span>Aufträge</span><small id="homeQuestHint">Wochenziele &amp; Meilensteine</small></button>
+            <button id="passBtn" class="home-spot home-pass" type="button"><span>Siege Pass</span><small id="homePassHint">0 Punkte</small></button>
+          </div>
+          <nav class="home-links" aria-label="Spielmenü">
+            <button id="levelsBtn" class="home-tool" type="button">Karten</button>
+            <button id="shopBtn" class="home-tool" type="button">Ausrüstung</button>
+            <button id="studioBtn" class="home-tool" type="button">Studio</button>
+            <button id="raceBtn" class="home-tool" type="button">Bestenliste</button>
+          </nav>
+        </section>
       </div>
-      <div class="menu-footer"><div><span class="eyebrow">FORTSCHRITT</span><strong id="progressText">GRASLAND · LEVEL 01 / 30</strong></div><div><span class="eyebrow">PROFIL</span><strong id="profileText">SPIELER</strong></div></div>
+      <footer class="home-footer">
+        <span id="profileText">SPIELER · LOKAL</span>
+        <button id="tutorialBtn" class="home-tool" type="button">Training</button>
+      </footer>
     </div>
-    <div class="menu-figure" aria-hidden="true"><div class="figure-glow"></div><div class="figure-target target-one"></div><div class="figure-target target-two"></div><svg viewBox="0 0 280 390" fill="none"><path d="M42 326H268M65 304h190M98 279h148" stroke="#17415d" stroke-width="2"/><g class="menu-stickman"><circle cx="142" cy="68" r="27" stroke="#d8f4fc" stroke-width="8"/><path d="M142 97v126" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-back-arm" d="m142 138-54 40" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-front-arm" d="m142 138 67 17" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-back-leg" d="m142 223-56 91" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-front-leg" d="m142 223 54 96" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><g class="menu-weapon"><path d="m174 147 47-18 25 7-17 10-46 13" stroke="#52e7e5" stroke-width="7" stroke-linejoin="round"/><path d="M248 137h30" stroke="#f5ab62" stroke-width="5"/></g></g></svg></div>
+    <div class="menu-figure" aria-hidden="true">
+      <div class="figure-glow"></div><div class="figure-target target-one"></div><div class="figure-target target-two"></div>
+      <canvas id="menuHero" width="280" height="390"></canvas>
+    </div>
+  </section>
+  <section id="careerScreen" class="screen panel-screen hidden" aria-labelledby="careerTitle">
+    <div class="career-panel">
+      <header class="career-header">
+        <button id="careerBack" type="button" class="race-button">Zum Menü</button>
+        <h2 id="careerTitle">Aufträge</h2>
+        <div class="coin-pill" aria-label="Münzen"><span aria-hidden="true" class="coin-icon">◆</span><span id="careerCoins">0</span></div>
+      </header>
+      <div class="career-tabs" role="group" aria-label="Fortschrittsbereich">
+        <button id="careerWeekly" type="button" class="race-button">Wochenaufträge</button>
+        <button id="careerMilestones" type="button" class="race-button">Meilensteine</button>
+        <button id="careerPass" type="button" class="race-button">Siege Pass</button>
+      </div>
+      <p id="careerHint" class="career-hint"></p>
+      <div id="careerCards" class="career-cards"></div>
+      <p id="careerStatus" role="status" aria-live="polite"></p>
+    </div>
   </section>
   <section id="levelsScreen" class="screen panel-screen hidden"><div class="panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><span class="eyebrow">MISSIONEN</span></div><h2>WÄHLE DEINE <em>KARTE.</em></h2><p class="panel-subtitle">30 Levels pro Karte. Besiege den Boss in Level 30, um die nächste Karte freizuschalten.</p><div id="mapGrid" class="map-grid"></div><h3 id="mapTitle" class="section-heading">GRASLAND</h3><div id="levelGrid" class="level-grid"></div></div></section>
-  <section id="shopScreen" class="screen panel-screen hidden"><div class="panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><div class="menu-coins"><span class="coin-icon">◆</span><span id="shopCoins">0</span></div></div><h2>RÜSTE DICH <em>AUF.</em></h2><p class="panel-subtitle">Monster lassen XP und Münzen fallen. XP-Stufen geben Upgrade-Punkte.</p><div class="shop-status"><span id="shopXp">XP 1 · 0/60</span><span id="shopPoints">0 UPGRADE-PUNKTE</span></div><div id="shopTabs" class="shop-tabs"><button data-tab="upgrades" class="selected">UPGRADES</button><button data-tab="weapons">WAFFEN</button><button data-tab="perks">PERKS</button><button data-tab="skins">SKINS</button></div><div id="shopGrid" class="shop-grid"></div></div></section>
-  <section id="settingsScreen" class="screen panel-screen hidden"><div class="panel settings-panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><span class="eyebrow">ANPASSEN</span></div><h2>EINSTELL<em>UNGEN.</em></h2><div id="settingsTabs" class="settings-tabs" role="tablist" aria-label="Einstellungen"><button type="button" data-settings-tab="sound" role="tab">TON</button><button type="button" data-settings-tab="graphics" role="tab">GRAFIK</button><button type="button" data-settings-tab="mobile" role="tab">HANDY-STEUERUNG</button><button type="button" data-settings-tab="keyboard" role="tab">PC-STEUERUNG</button></div><div id="settingsGrid" class="settings-grid"></div><div id="settingsActions" class="settings-actions"><button id="tutorialAgainBtn" class="secondary-button">TUTORIAL STARTEN <span>?</span></button></div><div id="backupPanel" class="backup-panel"><h3>SPIELSTAND SICHERN</h3><p>Dein normales Profil als Datei speichern oder von einer Sicherung wiederherstellen.</p><div class="backup-actions"><button id="saveExportBtn" type="button" class="secondary-button">SICHERUNG HERUNTERLADEN <span>↓</span></button><button id="saveImportBtn" type="button" class="secondary-button">DATEI AUSWÄHLEN <span>↑</span></button></div><input id="saveFileInput" type="file" accept=".json,application/json" class="hidden"><div id="savePreview" class="save-preview hidden"></div><button id="saveRestoreBtn" type="button" class="primary-button hidden">DIESEN STAND WIEDERHERSTELLEN <span>✓</span></button><button id="saveUndoBtn" type="button" class="secondary-button hidden">LETZTEN STAND ZURÜCKHOLEN <span>↶</span></button><p id="saveStatus" class="backup-status" role="status" aria-live="polite"></p></div></div></section>
+  <section id="shopScreen" class="screen panel-screen hidden"><div class="panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><nav id="shopPager" class="menu-pager hidden" aria-label="Shop-Seiten">
+      <button id="shopPrev" type="button" aria-label="Vorherige Seite">‹</button>
+      <span id="shopPage" aria-live="polite"></span>
+      <button id="shopNext" type="button" aria-label="Nächste Seite">›</button>
+    </nav><div class="menu-coins"><span class="coin-icon">◆</span><span id="shopCoins">0</span></div></div><h2 id="shopTitle">RÜSTE DICH <em>AUF.</em></h2><p id="shopHint" class="panel-subtitle">Monster lassen XP und Münzen fallen. XP-Stufen geben Upgrade-Punkte.</p><div class="shop-status"><span id="shopXp">XP 1 · 0/60</span><span id="shopPoints">0 UPGRADE-PUNKTE</span></div><div id="shopTabs" class="shop-tabs"><button data-tab="upgrades" class="selected">UPGRADES</button><button data-tab="weapons">WAFFEN</button><button data-tab="perks">PERKS</button><button data-tab="skins">SKINS</button></div><div id="shopGrid" class="shop-grid"></div></div></section>
+  <section id="settingsScreen" class="screen panel-screen hidden"><div class="panel settings-panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><div id="settingsActions" class="settings-actions"><button id="tutorialAgainBtn" type="button" class="secondary-button">TUTORIAL STARTEN</button></div></div><h2>EINSTELL<em>UNGEN.</em></h2><div id="settingsTabs" class="settings-tabs" role="tablist" aria-label="Einstellungen"><button type="button" data-settings-tab="sound" role="tab">TON</button><button type="button" data-settings-tab="graphics" role="tab">GRAFIK</button><button type="button" data-settings-tab="mobile" role="tab">HANDY-STEUERUNG</button><button type="button" data-settings-tab="keyboard" role="tab">PC-STEUERUNG</button><button id="settingsBackupTab" type="button" data-settings-tab="backup" role="tab">SPIELSTAND</button></div><div id="settingsGrid" class="settings-grid"></div><div id="backupPanel" class="backup-panel hidden"><h3>LOKALER SPIELSTAND</h3><p id="storageStatus" class="backup-status" role="status" aria-live="polite">Fortschritt wird automatisch in diesem Browser gespeichert.</p><p>Für einen Browser- oder Gerätewechsel hier eine Sicherung herunterladen. Gelöschte Browserdaten oder private Tabs können den lokalen Spielstand entfernen.</p><div class="backup-actions"><button id="saveExportBtn" type="button" class="secondary-button">SICHERUNG HERUNTERLADEN <span>↓</span></button><button id="saveImportBtn" type="button" class="secondary-button">DATEI AUSWÄHLEN <span>↑</span></button></div><input id="saveFileInput" type="file" accept=".json,application/json" class="hidden"><div id="savePreview" class="save-preview hidden"></div><button id="saveRestoreBtn" type="button" class="primary-button hidden">DIESEN STAND WIEDERHERSTELLEN <span>✓</span></button><button id="saveUndoBtn" type="button" class="secondary-button hidden">LETZTEN STAND ZURÜCKHOLEN <span>↶</span></button><p id="saveStatus" class="backup-status" role="status" aria-live="polite"></p></div></div></section>
   <section id="adminScreen" class="screen panel-screen hidden"><div class="panel admin-panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><span class="eyebrow">TESTBEREICH</span></div><h2>ADMIN<em>-LABOR.</em></h2><p class="panel-subtitle">Das lokale Testprofil hat alle Karten, Waffen und Skins. Dein normaler Spielstand bleibt getrennt.</p><button id="adminProfileBtn" type="button" class="primary-button">ADMIN-PROFIL AKTIVIEREN <span>∞</span></button><div class="admin-grid"><label class="admin-option"><span><strong>UNVERWUNDBAR</strong><small>Im Admin-Profil keinen Schaden nehmen</small></span><input id="adminInvincible" type="checkbox"></label><label class="admin-option"><span><strong>EIN TREFFER</strong><small>Monster mit einem Treffer besiegen</small></span><input id="adminOneHit" type="checkbox"></label><label class="admin-option"><span><strong>MONSTERTEMPO</strong><small>Bewegung der Gegner</small></span><input id="adminEnemySpeed" type="range" min="50" max="150" step="10" value="100"><output id="adminEnemySpeedValue">100%</output></label><label class="admin-option"><span><strong>SPAWNRATE</strong><small>Abstand zwischen neuen Gegnern</small></span><input id="adminSpawnRate" type="range" min="50" max="200" step="10" value="100"><output id="adminSpawnRateValue">100%</output></label></div><p id="adminStatus" class="panel-subtitle" role="status" aria-live="polite">Diese Regler wirken nur im Admin-Profil.</p></div></section>
-  <section id="tutorialScreen" class="screen tutorial-screen hidden" aria-live="polite"><div class="tutorial-card"><div class="tutorial-card-top"><span id="tutorialIcon" class="tutorial-icon">➤</span><span class="eyebrow">TRAININGSKARTE <b id="tutorialCount">1 / 7</b></span></div><h2 id="tutorialTitle">BEWEGEN</h2><p id="tutorialBody"></p><div id="tutorialGoal" class="tutorial-goal"></div><div class="tutorial-progress" id="tutorialProgress"></div><button id="tutorialUpgradeBtn" class="tutorial-action hidden">PROBE-UPGRADE AKTIVIEREN ✦</button><button id="tutorialNext" class="tutorial-action hidden">LEVEL STARTEN ↗</button><button id="tutorialSkip" class="tutorial-skip">TUTORIAL ÜBERSPRINGEN</button></div></section>
-  <section id="pauseScreen" class="screen overlay-screen hidden"><div class="modal"><span class="eyebrow">MISSION UNTERBROCHEN</span><h2>PAUSE<span class="title-dot">.</span></h2><button id="resumeBtn" class="primary-button">WEITERSPIELEN <span>↗</span></button><button id="restartBtn" class="secondary-button">LEVEL NEU STARTEN <span>↻</span></button><button id="settingsFromPause" class="secondary-button">EINSTELLUNGEN <span>⚙</span></button><button id="shopFromPause" class="secondary-button">UPGRADES & SKINS <span>✦</span></button><button id="menuFromPause" class="text-button">ZUM MENÜ</button></div></section>
+  <section id="tutorialScreen" class="screen tutorial-screen hidden" aria-labelledby="tutorialTitle">
+    <div class="tutorial-card">
+      <div class="tutorial-copy">
+        <div class="tutorial-heading" aria-live="polite">
+          <span id="tutorialCount">1 / 7</span>
+          <h2 id="tutorialTitle">Bewegen</h2>
+        </div>
+        <p id="tutorialBody"></p>
+        <div id="tutorialGoal" class="tutorial-goal"></div>
+        <button id="tutorialUpgradeBtn" type="button" class="tutorial-action hidden">Probe-Upgrade · +12 Schaden</button>
+      </div>
+      <button id="tutorialSkip" type="button" class="tutorial-skip" aria-label="Tutorial überspringen" title="Tutorial überspringen">×</button>
+      <button id="tutorialNext" type="button" class="tutorial-action hidden">Zum Menü</button>
+    </div>
+  </section>
+  <section id="pauseScreen" class="screen overlay-screen hidden">
+    <div class="modal pause-modal">
+      <h2 id="pauseTitle">PAUSE.</h2>
+      <p id="pauseHint" class="panel-subtitle"></p>
+      <div id="waveChoices" class="wave-choices hidden">
+        <h3>Nächste Welle wählen</h3>
+        <div class="wave-choice-grid">
+          <button id="wave-standard" class="wave-choice" type="button" aria-pressed="true"></button>
+          <button id="wave-surge" class="wave-choice" type="button" aria-pressed="false"></button>
+          <button id="wave-swarm" class="wave-choice" type="button" aria-pressed="false"></button>
+        </div>
+      </div>
+      <button id="resumeBtn" class="primary-button">WEITERSPIELEN</button>
+      <div class="pause-actions">
+        <button id="restartBtn" class="secondary-button">LEVEL NEU STARTEN</button>
+        <button id="settingsFromPause" class="secondary-button">EINSTELLUNGEN ⚙</button>
+        <button id="shopFromPause" class="secondary-button">UPGRADES & SKINS ✦</button>
+        <button id="menuFromPause" class="secondary-button">ZUM MENÜ</button>
+      </div>
+    </div>
+  </section>
   <section id="resultScreen" class="screen overlay-screen hidden"><div class="modal result-modal"><span id="resultKicker" class="eyebrow">MISSION ABGESCHLOSSEN</span><h2 id="resultTitle">SIEG<span class="title-dot">.</span></h2><p id="resultText"></p><div class="result-stats"><div><span>ELIMINIERUNGEN</span><strong id="resultKills">0</strong></div><div><span>MÜNZEN</span><strong id="resultCoins">0</strong></div><div><span>XP</span><strong id="resultXp">0</strong></div></div><button id="resultPrimary" class="primary-button">NÄCHSTES LEVEL <span>↗</span></button><button id="resultShop" class="secondary-button">UPGRADES & SKINS <span>✦</span></button><button id="resultMenu" class="text-button">ZUM MENÜ</button></div></section>
-  <div id="rotateNote" class="rotate-note">↻ <span>Für mehr Platz: Handy quer halten</span></div>
-  <div id="orientationGate" class="orientation-gate" role="status" aria-live="polite"><div class="orientation-card"><div class="orientation-icon">▭ <span>↻</span></div><strong>HANDY QUER HALTEN</strong><p>Stickman Siege läuft nur im Querformat. Drehe dein Gerät, um weiterzuspielen.</p></div></div>
+  <section id="updatesScreen" class="screen updates-screen hidden" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
+    <div class="updates-card">
+      <header class="updates-header">
+        <div><span id="updatesDate" class="eyebrow"></span><h2 id="updatesTitle">PATCH NOTES</h2></div>
+        <button id="updatesClose" class="updates-close" type="button" aria-label="Update-Anzeige schließen">×</button>
+      </header>
+      <!-- Keep the archive in release order, newest first. -->
+      <ul class="updates-list" data-patch="Kompaktes Tutorial" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Mehr Platz im Training</strong><ul class="update-points"><li>Schmale Hinweisleiste mit kurzen Anweisungen</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Safari-Zoomschutz" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Safari auf dem iPhone</strong><ul class="update-points"><li>Zoom-Schutz im Kampf und im Tutorial</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Neue Figuren" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Stickman im Einsatz</strong><ul class="update-points"><li>Neue Haltung, Ausrüstung und Laufbewegung</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Monster &amp; Bosse</strong><ul class="update-points"><li>Klar erkennbare Gegner und eigene Boss-Kronen pro Karte</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Skin-Studio</strong><ul class="update-points"><li>Neue Vorschau für eigene Skins</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Aufträge &amp; Siege Pass" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Aufträge</strong><ul class="update-points"><li>Wochenziele und dauerhafte Meilensteine</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Siege Pass</strong><ul class="update-points"><li>Sechs kostenlose Belohnungsstufen</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Aufgeräumter Start</strong><ul class="update-points"><li>Kampagne und Nachtgarten direkt erreichbar</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Nur Querformat" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Spiel im Querformat</strong><ul class="update-points"><li>Spiel und Studio öffnen sich im Querformat</li><li>Beim Drehen ins Hochformat hält die Runde an</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Skin-Studio &amp; Touch" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Skin-Studio</strong><ul class="update-points"><li>Vier Farben, Muster und Live-Vorschau</li><li>3 Startplätze für eigene Skins</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Themes und Treffer-Effekte</strong><ul class="update-points"><li>Vorschau und Freischaltung mit Münzen</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Touch-Steuerung</strong><ul class="update-points"><li>Multitouch und anpassbarer Stick</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Kompakte Menüs &amp; Archiv" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="assets/patch-magazine.svg" width="48" height="48" alt=""><div><strong>Munitionsanzeige</strong><ul class="update-points"><li>Fünf Segmente ohne Text</li><li>Nachladestreifen auch im Admin-Profil</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Menüs im Querformat</strong><ul class="update-points"><li>Kompaktere Ansichten</li><li>Shop und Bestenliste zum Blättern</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Patch-Archiv</strong><ul class="update-points"><li>Zwischen Updates wechseln</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Nachtgarten" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Geisterrennen</strong><ul class="update-points"><li>Wochenliste nach geschafften Wellen</li><li>Läufe als Datei teilen und nachspielen</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-magazine.svg" width="48" height="48" alt=""><div><strong>Wellenwahl</strong><ul class="update-points"><li>Standard · XP-Rausch · Schwarm</li><li>Höhere Belohnung für mehr Risiko</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Kill-Serien</strong><ul class="update-points"><li>Steigende Töne bei Abschüssen</li><li>Extra-Effekt bei 5, 10, 15 …</li></ul></div></li>
+      </ul>
+      <div class="updates-footer">
+        <nav class="updates-nav" aria-label="Patch-Archiv">
+          <button id="updatesNewer" type="button">Neuer</button>
+          <select id="updatesVersion" aria-label="Version auswählen"></select>
+          <button id="updatesOlder" type="button">Älter</button>
+        </nav>
+        <button id="updatesDismiss" class="updates-dismiss" type="button">Schließen</button>
+      </div>
+    </div>
+  </section>
+  <section id="raceScreen" class="screen panel-screen race-screen hidden" aria-labelledby="raceTitle">
+    <div class="race-panel">
+      <header class="race-header">
+        <div><span id="raceWeek" class="eyebrow"></span><h2 id="raceTitle">BESTENLISTE</h2></div>
+        <div class="race-header-actions"><button id="raceStart" class="race-button race-primary" type="button">Nachtgarten starten</button><button id="raceBack" class="race-button" type="button">Zum Menü</button></div>
+      </header>
+      <p class="race-intro">Nachtgarten · Mehr geschaffte Wellen gewinnen. Gleichstand: schnellere Zeit.</p>
+      <div class="race-columns">
+        <div class="race-scores">
+          <h3>Diese Woche</h3>
+          <p id="raceEmpty">Noch keine Läufe. Schaffe eine Welle oder öffne eine Geisterdatei.</p>
+          <ol id="raceRows" class="race-rows"></ol><nav id="racePager" class="menu-pager hidden" aria-label="Ranglistenseiten">
+      <button id="racePrev" type="button" aria-label="Vorherige Seite">‹</button>
+      <span id="racePage" aria-live="polite"></span>
+      <button id="raceNext" type="button" aria-label="Nächste Seite">›</button>
+    </nav>
+        </div>
+        <div class="race-sharing">
+          <h3>Geister von Freunden</h3>
+          <p>Läufe als Datei tauschen. Importierte Rekorde sind ungeprüft.</p>
+          <label for="raceAlias">Spitzname für deine Datei</label>
+          <input id="raceAlias" maxlength="20" placeholder="Gast" autocomplete="off">
+          <div class="race-actions">
+            <button id="raceShare" class="race-button" type="button" disabled>Lauf teilen</button>
+            <button id="raceImport" class="race-button" type="button">Datei öffnen</button>
+            <input id="raceFile" class="hidden" type="file" accept=".json,application/json">
+          </div>
+          <p id="raceStatus" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="studioScreen" class="screen panel-screen studio-screen hidden" aria-labelledby="studioTitle">
+    <div class="studio">
+      <header class="studio-header">
+        <button id="studioBack" type="button" class="race-button">Zum Menü</button>
+        <h2 id="studioTitle">SKIN<em>-STUDIO</em></h2>
+        <div class="coin-pill"><span class="coin-icon" aria-hidden="true">◆</span><span id="studioCoins">0</span><span>Münzen</span></div>
+      </header>
+      <div class="studio-tabs" role="group" aria-label="Studio-Bereich">
+        <button id="studioSkinTab" type="button" class="race-button">Eigener Skin</button>
+        <button id="studioThemeTab" type="button" class="race-button">Themes &amp; Effekte</button>
+      </div>
+      <div class="studio-layout">
+        <div class="studio-preview">
+          <canvas id="studioPreview" width="320" height="176" aria-label="Live-Vorschau für Skin und Theme"></canvas>
+          <button id="studioBuySlot" type="button" class="race-button"></button>
+          <p id="studioStatus" role="status" aria-live="polite"></p>
+        </div>
+        <div>
+          <div id="studioSkinPanel" class="studio-options">
+            <label for="studioSlot">Speicherplatz</label>
+            <select id="studioSlot"></select>
+            <div class="studio-colors">
+              <label for="color-head">Kopf <input id="color-head" type="color"></label>
+              <label for="color-body">Körper <input id="color-body" type="color"></label>
+              <label for="color-arms">Arme <input id="color-arms" type="color"></label>
+              <label for="color-legs">Beine <input id="color-legs" type="color"></label>
+            </div>
+            <label for="studioPattern">Muster</label>
+            <div class="studio-line">
+              <select id="studioPattern"></select>
+              <button id="studioBuyPattern" type="button" class="race-button hidden"></button>
+            </div>
+            <div class="studio-actions">
+              <button id="studioSave" type="button" class="race-button race-primary">Speichern &amp; tragen</button>
+              <button id="studioReset" type="button" class="race-button">Zurücksetzen</button>
+            </div>
+          </div>
+          <div id="studioThemePanel" class="studio-options hidden">
+            <label for="studioBackground">Hintergrund</label>
+            <div class="studio-line">
+              <select id="studioBackground"></select>
+              <button id="studioUseBackground" type="button" class="race-button"></button>
+            </div>
+            <label for="studioEffect">Treffer-Effekt</label>
+            <div class="studio-line">
+              <select id="studioEffect"></select>
+              <button id="studioUseEffect" type="button" class="race-button"></button>
+            </div>
+            <p>Auswahl ansehen und dann freischalten. Themes und Effekte ändern das Aussehen.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="orientation-gate" role="status">
+    <strong>Handy quer halten</strong>
+    <p>Drehe dein Gerät, um weiterzuspielen.</p>
+  </div>
 </main>
 <script src="core.js" defer></script><script src="game.js" defer></script>
-<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
 </body>
 </html>
