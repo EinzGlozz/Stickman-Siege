@@ -24,7 +24,7 @@
   try{adminOptions=C.sanitizeAdminOptions(JSON.parse(localStorage.getItem('stickman-siege-admin-options')||'{}'));}
   catch{adminOptions=C.sanitizeAdminOptions({});}
   let save=adminMode?admin:regular;
-  let endlessRun=null,endlessPreviousAdmin=false,raceRun=null;
+  let endlessRun=null,endlessPreviousAdmin=false,raceRun=null,labRun=null;
   let nextModifier='standard',activeModifier=C.WAVE_MODIFIERS.standard,activeModifierId='standard';
   let combo={count:0,until:0,milestone:0};
   let comboBannerUntil=0;
@@ -39,7 +39,16 @@
   try{endlessRecord=C.sanitizeEndlessRecord(JSON.parse(localStorage.getItem('stickman-siege-endless-v1')||'{}'));}catch{endlessRecord=C.sanitizeEndlessRecord({});}
   function isBossWave(){return state.info.boss&&(!!endlessRun||state.wave===3);}
   function elapsedLabel(seconds){const n=Math.floor(seconds);return`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;}
-  function recordEndless(){if(!endlessRun)return;const candidate={wave:state.completedWaves,seconds:Math.floor(state.time),kills:state.kills};if(candidate.wave>endlessRecord.wave||candidate.wave===endlessRecord.wave&&(candidate.seconds>endlessRecord.seconds||candidate.seconds===endlessRecord.seconds&&candidate.kills>endlessRecord.kills))endlessRecord=candidate;try{localStorage.setItem('stickman-siege-endless-v1',JSON.stringify(endlessRecord));}catch{toast('ENDLOSREKORD NICHT GESPEICHERT',3);}}
+  function recordEndless(){
+    if(!endlessRun)return;
+    const candidate={wave:state.completedWaves,seconds:Math.floor(state.time),kills:state.kills,
+      bestCombo:Math.max(state.bestCombo,endlessRecord.bestCombo)};
+    if(candidate.wave>endlessRecord.wave||candidate.wave===endlessRecord.wave&&
+      (candidate.seconds>endlessRecord.seconds||candidate.seconds===endlessRecord.seconds&&candidate.kills>endlessRecord.kills)){
+      endlessRecord=candidate;
+    }else endlessRecord.bestCombo=candidate.bestCombo;
+    try{localStorage.setItem('stickman-siege-endless-v1',JSON.stringify(endlessRecord));}catch{toast('ENDLOSREKORD NICHT GESPEICHERT',3);}
+  }
   function leaveEndless(){if(!endlessRun)return;recordEndless();endlessRun=null;raceRun=null;adminMode=endlessPreviousAdmin;save=adminMode?admin:regular;state.endlessBreak=false;state.toastTimer=0;$('toast').classList.add('hidden');}
   let storageAvailable=true,storageWarningShown=false;
   let careerDirty=false,careerSaveAt=0;
@@ -62,7 +71,7 @@
     careerDirty=true;
   }
   function flushCareer(){if(careerDirty)persist();}
-  function changeProfile(){leaveEndless();adminMode=!adminMode;save=adminMode?admin:regular;try{localStorage.setItem('stickman-siege-profile',adminMode?'admin':'player');}catch{}renderAdminPanel();renderMenu();toast(adminMode?'ADMIN-PROFIL AKTIV':'SPIELER-PROFIL AKTIV');}
+  function changeProfile(){leaveEndless();labRun=null;adminMode=!adminMode;save=adminMode?admin:regular;try{localStorage.setItem('stickman-siege-profile',adminMode?'admin':'player');}catch{}renderAdminPanel();renderMenu();toast(adminMode?'ADMIN-PROFIL AKTIV':'SPIELER-PROFIL AKTIV');}
   function persistAdminOptions(){try{localStorage.setItem('stickman-siege-admin-options',JSON.stringify(adminOptions));}catch{}}
   const state={mode:'menu',screen:'menu',level:1,info:C.levelInfo(1),wave:1,spawned:0,toSpawn:0,spawnTimer:0,waveWait:0,eliteSlot:-1,eliteSpawned:false,lootCompass:null,kills:0,earnedCoins:0,earnedXp:0,time:0,last:0,accumulator:0,shake:0,flash:0,toastTimer:0,hpDisplay:100,hpTrail:100,hudTimer:0,musicTimer:0,musicNote:0,shopTab:'upgrades',settingsTab:'sound',selectedMap:0,panelReturn:'menu',tutorialStep:0,tutorialStartsGame:false,tutorial:null};
   const trainingMap={...C.MAPS[0],name:'TRAININGSGELÄNDE',subtitle:'Dein erster Einsatz',ground:'#173d43',tile:'#29545a',line:'#8fe9dd55',accent:'#79f2e3',cover:'#3b7374',edge:'#a0dcd1',boss:'ÜBUNGSWÄCHTER'};
@@ -272,6 +281,9 @@
     const next=C.advanceCombo(combo,state.time);
     combo={...next,milestone:next.milestone||combo.milestone};
     state.bestCombo=Math.max(state.bestCombo||0,combo.count);
+    if(!endlessRun&&state.bestCombo>regular.medals.combo){
+      regular.medals.combo=state.bestCombo;careerDirty=true;
+    }
     const pitch=440+Math.min(combo.count,10)*26;
     tone(pitch,.09,'sine',.065);
     if(next.milestone){
@@ -307,7 +319,7 @@
   }
   function updateHud(){
     if(!player)return;
-    $('hudMap').textContent=state.info.map.name;$('hudLevel').textContent=endlessRun?'ENDLOS':state.mode==='tutorial'?'TUTORIAL':`${String(state.info.local).padStart(2,'0')} / 30`;$('hudWave').textContent=endlessRun?`W${state.wave} · ${elapsedLabel(state.time)}`:state.mode==='tutorial'?`AUFGABE ${Math.min(state.tutorialStep+1,7)} / 7`:`WELLE ${state.wave}/3`;
+    $('hudMap').textContent=state.info.map.name;$('hudLevel').textContent=labRun?'ZIELTEST':endlessRun?'ENDLOS':state.mode==='tutorial'?'TUTORIAL':`${String(state.info.local).padStart(2,'0')} / 30`;$('hudWave').textContent=labRun?'5 S MESSFENSTER':endlessRun?`W${state.wave} · ${elapsedLabel(state.time)}`:state.mode==='tutorial'?`AUFGABE ${Math.min(state.tutorialStep+1,7)} / 7`:`WELLE ${state.wave}/3`;
     $('hudCoins').textContent=adminMode?'∞':save.coins;$('hpText').textContent=`${Math.ceil(Math.max(0,player.hp))} / ${player.maxHp}`;
     $('hpFill').style.transform=`scaleX(${clamp(state.hpDisplay/player.maxHp,0,1)})`;$('hpLag').style.transform=`scaleX(${clamp(state.hpTrail/player.maxHp,0,1)})`;$('healthWrap').classList.toggle('critical',player.hp/player.maxHp<.3);
     $('hudXpLevel').textContent=adminMode?'XP ∞':`XP ${save.xpLevel}`;$('xpFill').style.width=adminMode?'100%':`${clamp(save.xp/C.xpRequired(save.xpLevel)*100,0,100)}%`;
@@ -319,6 +331,9 @@
       const charge=boss.charge;
       $('bossWarning').textContent=charge?`${charge.super?'Super · ':''}${charge.name}`:'';
     }
+    const phase=boss?.enraged?(boss.phaseIntro>0?'PHASE 2 · Boss wird schneller':'PHASE 2 · Schnellere Angriffe'):'';
+    if($('bossPhase').textContent!==phase)$('bossPhase').textContent=phase;
+    renderLabHud();
     $('buffBar').innerHTML=Object.entries(player.buffs).filter(([,v])=>v>0).map(([id,v])=>{const p=C.POWERUPS.find(p=>p.id===id);return `<span style="--buff:${p.color}">${p.icon} ${Math.ceil(v)}s</span>`;}).join('');
     const tags=[];
     if(raceRun&&raceRun.mutator.id!=='standard')tags.push(raceRun.mutator.name);
@@ -349,7 +364,7 @@
     updateHud();
   }
   function startEndless(ghost=null,category='standard'){
-    leaveEndless();endlessPreviousAdmin=adminMode;adminMode=false;
+    labRun=null;leaveEndless();endlessPreviousAdmin=adminMode;adminMode=false;
     const week=C.raceWeek();
     const mutator=category==='weekly'?C.weeklyMutator(week):C.STANDARD_RACE;
     raceRun={
@@ -555,7 +570,7 @@
     }catch{$('raceStatus').textContent='Der Lauf konnte nicht geteilt werden.';}
   }
   function startLevel(level){
-    leaveEndless();
+    labRun=null;leaveEndless();
     flushCareer();careerSaveAt=0;
     state.level=C.levelInfo(level).global;state.info=C.levelInfo(level);state.wave=1;state.kills=0;state.bestCombo=0;state.environment=null;state.earnedCoins=0;state.earnedXp=0;state.time=0;state.shake=0;state.flash=0;state.musicTimer=0;state.musicNote=0;
     enemies=[];bullets=[];enemyBullets=[];particles=[];pickups=[];effects=[];generateArena();
@@ -590,17 +605,19 @@
     return target?Math.atan2(target.y-player.y,target.x-player.x):player.angle;
   }
   function campaignEnvironment(){
-    if(state.mode!=='playing'||endlessRun)return null;
+    if(state.mode!=='playing'||endlessRun||labRun)return null;
     const id=state.info.map.id,rule=C.ENVIRONMENTS[id];
     const nearCover=(rule?.when==='cover'||rule?.when==='open')&&blocked(player.x,player.y,player.r+24);
     return C.environmentAt(id,player.x,player.y,nearCover);
   }
-  function projectile(owner,x,y,a,speed,damage,kind,color,extra={}){const p={owner,x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:extra.r||5,damage,kind,color,life:extra.life||1.5,pierce:extra.pierce||0,bounce:extra.bounce||0,splash:extra.splash||0,slow:extra.slow||0,chain:extra.chain||0,hitIds:new Set()};(owner==='player'?bullets:enemyBullets).push(p);}
+  function projectile(owner,x,y,a,speed,damage,kind,color,extra={}){const p={owner,x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:extra.r||5,damage,kind,color,life:extra.life||1.5,pierce:extra.pierce||0,bounce:extra.bounce||0,splash:extra.splash||0,slow:extra.slow||0,chain:extra.chain||0,weaponId:extra.weaponId||null,hitIds:new Set()};(owner==='player'?bullets:enemyBullets).push(p);}
   function fireWeapon(w,a){
     if((player.cooldowns[w.id]||0)>0)return false;
     player.cooldowns[w.id]=C.weaponInterval(w,save.upgrades.rate,player.buffs.rapid>0);
     const mult=player.buffs.double>0?2:1,environment=campaignEnvironment();
-    const damage=(w.damage+save.upgrades.damage*4+(player.trainingBonus?12:0))*mult*(raceRun?.mutator.weaponDamage??1)*(environment?.damage??1);
+    const mastery=realCampaign()?C.weaponMastery(regular.mastery[w.id]).bonus:0;
+    const damage=(w.damage+save.upgrades.damage*4+(player.trainingBonus?12:0))*mult
+      *(raceRun?.mutator.weaponDamage??1)*(environment?.damage??1)*(1+mastery/100);
     const speed=w.speed*(environment?.shotSpeed??1);
     const synergy=C.synergyShot(save,w.id);
     const extra=w.id===save.weapons[0]?Math.floor(save.upgrades.multi/2):0;
@@ -609,13 +626,41 @@
       projectile('player',player.x+Math.cos(ang)*25,player.y+Math.sin(ang)*25,ang,speed,damage,w.id,w.color,{
         r:w.id==='brick'?8:w.id==='football'?9:4,pierce:(w.pierce||0)+(synergy?.pierce||0),
         bounce:(w.bounce||0)+(synergy?.bounce||0),splash:(w.splash||0)+(synergy?.splash||0),
-        slow:synergy?.slow,chain:synergy?.chain,life:w.id==='shotgun'?.55:1.6
+        slow:synergy?.slow,chain:synergy?.chain,weaponId:w.id,life:w.id==='shotgun'?.55:1.6
       });
     }
     player.attackAnim=.22;burst(player.x+Math.cos(a)*25,player.y+Math.sin(a)*25,w.color,3,65);sfx('shot');return true;
   }
-  function damageEnemy(e,amount,x=e.x,y=e.y){if(!enemies.includes(e))return;if(e.trainingGuard){e.hit=.13;return;}e.hp-=adminMode&&adminOptions.oneHit?e.hp:amount;e.hit=.13;hitBurst(x,y,enemyDefs[e.type].color,4,55);sfx('hit');if(e.hp<=0)enemyDead(e);}
-  function areaDamage(x,y,r,amount){for(const e of [...enemies])if(Math.hypot(e.x-x,e.y-y)<r+e.r)damageEnemy(e,amount);}
+  function realCampaign(){return state.mode==='playing'&&!endlessRun&&!adminMode&&!labRun;}
+  function damageEnemy(e,amount,x=e.x,y=e.y,weaponId=null){
+    if(!enemies.includes(e))return;
+    if(e.trainingGuard){e.hit=.13;return;}
+    e.hit=.13;hitBurst(x,y,enemyDefs[e.type].color,4,55);sfx('hit');
+    if(e.labTarget){
+      labRun.damage+=amount;labRun.hits++;
+      labRun.samples.push({time:state.time,amount});
+      return;
+    }
+    const hp=e.hp;
+    e.hp-=adminMode&&adminOptions.oneHit?hp:amount;
+    if(realCampaign()&&weaponId&&Object.hasOwn(regular.mastery,weaponId)){
+      const progress=regular.mastery[weaponId];
+      progress.damage=Math.min(1e9,progress.damage+Math.round(Math.min(hp,amount)));
+      if(e.hp<=0)progress.kills=Math.min(1e9,progress.kills+1);
+      careerDirty=true;
+    }
+    if(e.hp<=0){enemyDead(e);return;}
+    if(e.type==='boss'&&!endlessRun&&state.mode==='playing'&&!e.enraged&&e.hp<=e.maxHp*C.BOSS_PHASE.hpFraction){
+      e.enraged=true;e.phaseIntro=C.BOSS_PHASE.announcement;e.charge=null;
+      e.attackCd=.25;e.superCd=Math.min(e.superCd,2.4);
+      tone(185,.18,'triangle',.08);tone(280,.23,'triangle',.065,false,.1);
+      if(!reduceMotion()&&save.settings.particles>0)flashEffect('ring',e.x,e.y,'#ffb476',.65,{r:94});
+      updateHud();
+    }
+  }
+  function areaDamage(x,y,r,amount,weaponId=null){
+    for(const e of [...enemies])if(Math.hypot(e.x-x,e.y-y)<r+e.r)damageEnemy(e,amount,e.x,e.y,weaponId);
+  }
   function specialAttack(a){
     if(player.specialCooldown>0)return;
     const skin=C.SKINS.find(s=>s.id===save.skin)||C.SKINS[0],p=skin.power;
@@ -689,8 +734,18 @@
     tone(charge.super?120:210,.22,'sawtooth',.16);
   }
   function updateBossAttack(e,dt,d){
+    if(e.phaseIntro>0){e.phaseIntro=Math.max(0,e.phaseIntro-dt);return;}
     e.superCd-=dt;
-    if(e.charge){e.charge.timer-=dt;if(e.charge.timer<=0){const charge=e.charge;e.charge=null;resolveBossAttack(e,charge);e.attackCd=charge.super?2.9:1.85;e.superCd=charge.super?8.4:e.superCd;}return;}
+    if(e.charge){
+      e.charge.timer-=dt;
+      if(e.charge.timer<=0){
+        const charge=e.charge;e.charge=null;
+        resolveBossAttack(e,charge);
+        e.attackCd=(charge.super?2.9:1.85)*(e.enraged?C.BOSS_PHASE.recovery:1);
+        if(charge.super)e.superCd=8.4*(e.enraged?C.BOSS_PHASE.superCooldown:1);
+      }
+      return;
+    }
     if(e.attackCd>0||d>650)return;
     const pattern=C.BOSS_PATTERNS[state.info.map.id],superAttack=e.superCd<=0;
     e.charge={super:superAttack,timer:superAttack?pattern.superWarn:pattern.normalWarn,duration:superAttack?pattern.superWarn:pattern.normalWarn,x:player.x,y:player.y,angle:Math.atan2(player.y-e.y,player.x-e.x),spin:state.time*.12,name:superAttack?pattern.super:pattern.normal};
@@ -745,7 +800,7 @@
     const ranged=enemyDefs[e.type].ranged,ideal=e.type==='boss'?190:190;
     let movement=ranged&&!cover?(d>ideal+35?1:d<ideal-35?-.6:0):1,tx=player.x,ty=player.y;
     if(cover){const gap=e.r+20,corners=[{x:cover.x-gap,y:cover.y-gap},{x:cover.x+cover.w+gap,y:cover.y-gap},{x:cover.x-gap,y:cover.y+cover.h+gap},{x:cover.x+cover.w+gap,y:cover.y+cover.h+gap}];corners.sort((a,b)=>(dist(e,a)+dist(a,player))-(dist(e,b)+dist(b,player)));const wp=corners.find(c=>!firstCover(e.x,e.y,c.x,c.y,e.r*.2))||corners[0];tx=wp.x;ty=wp.y;movement=1;}
-    if(e.type==='boss'&&e.charge)movement=0;
+    if(e.type==='boss'&&(e.charge||e.phaseIntro>0))movement=0;
     const td=Math.hypot(tx-e.x,ty-e.y)||1,slow=(e.slow>0?.46:1)*(player.buffs.slow>0?.55:1),ox=e.x,oy=e.y;
     const adminSpeed=adminMode?adminOptions.enemySpeed/100:1;
     moveCircle(e,(tx-e.x)/td*e.speed*movement*slow*adminSpeed*dt,(ty-e.y)/td*e.speed*movement*slow*adminSpeed*dt);
@@ -768,9 +823,9 @@
     if(hit){
       if(hit===player){hurt(p.damage);if(p.slow)player.slowTimer=Math.max(player.slowTimer,p.slow);p.life=0;}
       else if(enemies.includes(hit)){
-        p.hitIds.add(hit.id);damageEnemy(hit,p.damage,p.x,p.y);
+        p.hitIds.add(hit.id);damageEnemy(hit,p.damage,p.x,p.y,p.weaponId);
         if(p.slow)hit.slow=Math.max(hit.slow,p.slow);
-        if(p.splash)areaDamage(p.x,p.y,p.splash,p.damage*.55);
+        if(p.splash)areaDamage(p.x,p.y,p.splash,p.damage*.55,p.weaponId);
         if(p.chain){
           let linked=null,range=105;
           for(const other of enemies){
@@ -781,7 +836,7 @@
           }
           if(linked){
             if(!reduceMotion()&&save.settings.particles>0)flashEffect('beam',hit.x,hit.y,'#9cefff',.18,{x2:linked.x,y2:linked.y});
-            damageEnemy(linked,p.damage*p.chain);
+            damageEnemy(linked,p.damage*p.chain,linked.x,linked.y,p.weaponId);
           }
           p.chain=0;
         }
@@ -789,7 +844,7 @@
         else p.life=0;
       }
       else if(p.bounce>0){p.bounce--;p.vx*=-1;p.vy*=-1;p.x+=p.vx/Math.hypot(p.vx,p.vy)*8;p.y+=p.vy/Math.hypot(p.vx,p.vy)*8;flashEffect('ring',p.x,p.y,p.color,.18,{r:18});}
-      else{if(p.splash)areaDamage(p.x,p.y,p.splash,p.damage*.55);burst(p.x,p.y,p.color,4,55);p.life=0;}
+      else{if(p.splash)areaDamage(p.x,p.y,p.splash,p.damage*.55,p.weaponId);burst(p.x,p.y,p.color,4,55);p.life=0;}
     }
     if(p.life<=0||p.x<0||p.x>world.mapW||p.y<0||p.y>world.mapH){const i=list.indexOf(p);if(i>=0)list.splice(i,1);}
   }
@@ -845,7 +900,7 @@
     for(const p of [...particles]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.max(0,1-dt*2);p.vy*=Math.max(0,1-dt*2);p.life-=dt;if(p.life<=0)particles.splice(particles.indexOf(p),1);}
     for(const e of [...effects]){e.life-=dt;if(e.life<=0)effects.splice(effects.indexOf(e),1);}
     if(state.mode==='tutorial')updateTutorial(dt,moved);
-    else if(state.mode==='playing'&&state.spawned>=state.toSpawn&&enemies.length===0){state.waveWait+=dt;if(state.waveWait>1.25){if(endlessRun)endlessWaveCleared();else if(state.wave<3)beginWave(state.wave+1);else finish(true);}}else state.waveWait=0;
+    else if(state.mode==='playing'&&!labRun&&state.spawned>=state.toSpawn&&enemies.length===0){state.waveWait+=dt;if(state.waveWait>1.25){if(endlessRun)endlessWaveCleared();else if(state.wave<3)beginWave(state.wave+1);else finish(true);}}else state.waveWait=0;
     state.hudTimer-=dt;if(state.hudTimer<=0){updateHud();state.hudTimer=.08;}
   }
   function line(x1,y1,x2,y2,color,width=3){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}
@@ -1334,7 +1389,7 @@
     $(`${id}Page`).textContent=`${page+1} / ${count}`;
   }
   let careerTab='weekly';
-  const careerTabs={weekly:'careerWeekly',milestones:'careerMilestones',pass:'careerPass'};
+  const careerTabs={weekly:'careerWeekly',milestones:'careerMilestones',pass:'careerPass',medals:'careerMedals'};
   function questWaves(group,career){
     if(group==='milestones')return endlessRecord.wave;
     return raceBoard.week===career.week?Math.max(raceBoard.own?.wave??0,raceBoard.weekly.own?.wave??0):0;
@@ -1346,7 +1401,7 @@
       const claimed=C.questClaims(career,group),waves=questWaves(group,career);
       ready+=quests.filter(q=>!claimed.includes(q.id)&&C.questProgress(career,group,q,waves)>=q.target).length;
     }
-    $('homeQuestHint').textContent=ready?`${ready} ${ready===1?'Belohnung':'Belohnungen'} bereit`:'Wochenziele & Meilensteine';
+    $('homeQuestHint').textContent=ready?`${ready} ${ready===1?'Belohnung':'Belohnungen'} bereit`:'Wochenziele & Medaillen';
     const unclaimed=C.SIEGE_PASS.find(tier=>!career.claimedPass.includes(tier.id));
     $('homePassHint').textContent=unclaimed?(career.points>=unclaimed.points?'Belohnung bereit':`${career.points} / ${unclaimed.points} Punkte`):'Alle Stufen geschafft';
   }
@@ -1357,22 +1412,33 @@
     const rewardLine=document.createElement('strong');rewardLine.textContent=reward;
     const progress=document.createElement('progress');
     progress.max=target;progress.value=Math.min(count,target);progress.setAttribute('aria-label',`Fortschritt: ${title}`);
-    const action=document.createElement('button');action.type='button';action.className='race-button career-claim';
-    action.disabled=claimed||count<target;
-    action.textContent=claimed?'Abgeholt':count>=target?'Abholen':`${count} / ${target}`;
-    action.setAttribute('aria-label',`${action.textContent}: ${title}`);
-    action.onclick=claim;
-    card.append(name);card.append(description);card.append(rewardLine);card.append(progress);card.append(action);
+    card.append(name);card.append(description);card.append(rewardLine);card.append(progress);
+    if(claim){
+      const action=document.createElement('button');action.type='button';action.className='race-button career-claim';
+      action.disabled=claimed||count<target;
+      action.textContent=claimed?'Abgeholt':count>=target?'Abholen':`${count} / ${target}`;
+      action.setAttribute('aria-label',`${action.textContent}: ${title}`);
+      action.onclick=claim;card.append(action);
+    }else card.classList.toggle('medal-earned',claimed);
     $('careerCards').append(card);
   }
   function renderCareer(){
-    const isPass=careerTab==='pass',career=C.sanitizeCareer(regular.career);
-    $('careerTitle').textContent=isPass?'Siege Pass':'Aufträge';
+    const isPass=careerTab==='pass',isMedals=careerTab==='medals',career=C.sanitizeCareer(regular.career);
+    $('careerTitle').textContent=isPass?'Siege Pass':isMedals?'Medaillen':'Aufträge';
     $('careerCoins').textContent=regular.coins;
     for(const [tab,id] of Object.entries(careerTabs))$(id).setAttribute('aria-pressed',String(tab===careerTab));
     const cards=$('careerCards');cards.innerHTML='';
     cards.classList.toggle('career-pass-cards',isPass);
-    if(isPass){
+    cards.classList.toggle('medal-cards',isMedals);
+    if(isMedals){
+      const progress=C.medalProgress(regular,endlessRecord);
+      const earned=C.MEDALS.filter(medal=>progress[medal.stat]>=medal.target).length;
+      $('careerHint').textContent=`${earned} / ${C.MEDALS.length} Medaillen erhalten`;
+      for(const medal of C.MEDALS){
+        const count=progress[medal.stat],completed=count>=medal.target;
+        addCareerCard(medal.name,medal.detail,completed?'Erhalten':`${count} / ${medal.target}`,count,medal.target,completed);
+      }
+    }else if(isPass){
       const pending=C.SIEGE_PASS.filter(tier=>!career.claimedPass.includes(tier.id));
       const ready=pending.filter(tier=>career.points>=tier.points).length;
       let passStatus='Alle 6 Stufen geschafft';
@@ -1438,7 +1504,11 @@
     if(state.shopTab==='upgrades')for(const u of C.UPGRADES){const level=save.upgrades[u.id],price=C.upgradeCost(u,level),points=C.pointCost(level),maxed=level>=u.max,afford=adminMode||save.coins>=price&&save.skillPoints>=points;
       cards.push(createShopCard(u.icon,u.name,u.desc,`STUFE ${level} / ${u.max}`,maxed?'MAXIMUM':`◆ ${price} + ✦ ${points}`,maxed||!afford,()=>{if(maxed||!afford)return;save.coins-=price;save.skillPoints-=points;save.upgrades[u.id]++;if(endlessRun&&u.id==='health'&&player){player.maxHp+=24;player.hp=Math.min(player.maxHp,player.hp+24);updateHud();}persist();renderShop();renderMenu();}));}
     else if(state.shopTab==='weapons')for(const w of C.WEAPONS){const owned=save.ownedWeapons.includes(w.id),equipped=save.weapons.includes(w.id),text=!owned?`KAUFEN · ◆ ${w.cost}`:equipped?'ABLEGEN':'AUSRÜSTEN';
-      cards.push(createShopCard(w.icon,w.name,w.desc,`${equipped?'AUSGERÜSTET · ':''}MAX. 3 WAFFEN`,text,!owned&&!adminMode&&save.coins<w.cost,()=>{if(!owned){if(save.coins<w.cost)return;save.coins-=w.cost;save.ownedWeapons.push(w.id);}else if(equipped){if(save.weapons.length===1){toast('MINDESTENS EINE WAFFE');return;}save.weapons=save.weapons.filter(id=>id!==w.id);}else{if(save.weapons.length>=3){toast('MAXIMAL 3 WAFFEN');return;}save.weapons.push(w.id);}persist();renderShop();renderMenu();},w.color));}
+      const mastery=C.weaponMastery(save.mastery[w.id]);
+      const masteryLine=endlessRun||adminMode?'':`MEISTER ${mastery.level}/5 · +${mastery.bonus} % SCHADEN`;
+      const detail=masteryLine&&mastery.next?`${w.desc} · ${mastery.points}/${mastery.next} MP`:w.desc;
+      const status=[equipped?'AUSGERÜSTET':'',masteryLine||'MAX. 3 WAFFEN'].filter(Boolean).join(' · ');
+      cards.push(createShopCard(w.icon,w.name,detail,status,text,!owned&&!adminMode&&save.coins<w.cost,()=>{if(!owned){if(save.coins<w.cost)return;save.coins-=w.cost;save.ownedWeapons.push(w.id);}else if(equipped){if(save.weapons.length===1){toast('MINDESTENS EINE WAFFE');return;}save.weapons=save.weapons.filter(id=>id!==w.id);}else{if(save.weapons.length>=3){toast('MAXIMAL 3 WAFFEN');return;}save.weapons.push(w.id);}persist();renderShop();renderMenu();},w.color));}
     else if(state.shopTab==='perks')for(const p of C.PERKS){const owned=save.ownedPerks.includes(p.id),equipped=save.perks.includes(p.id),text=!owned?`KAUFEN · ◆ ${p.cost}`:equipped?'ABLEGEN':'AUSRÜSTEN';
       cards.push(createShopCard(p.icon,p.name,p.desc,`${equipped?'AKTIV · ':''}MAX. 2 PERKS`,text,!owned&&!adminMode&&save.coins<p.cost,()=>{if(!owned){if(save.coins<p.cost)return;save.coins-=p.cost;save.ownedPerks.push(p.id);}else if(equipped)save.perks=save.perks.filter(id=>id!==p.id);else{if(save.perks.length>=2){toast('MAXIMAL 2 PERKS');return;}save.perks.push(p.id);}persist();renderShop();renderMenu();}));}
     else for(const skin of C.SKINS){const owned=save.ownedSkins.includes(skin.id),equipped=save.skin===skin.id&&save.looks.activeSlot===null,text=!owned?`KAUFEN · ◆ ${skin.cost}`:equipped?'AUSGERÜSTET':'AUSRÜSTEN';
@@ -1621,11 +1691,34 @@
   }
   function renderAdminPanel(){
     $('adminProfileBtn').innerHTML=adminMode?'SPIELER-PROFIL AKTIVIEREN <span>◆</span>':'ADMIN-PROFIL AKTIVIEREN <span>∞</span>';
+    $('adminLabBtn').disabled=!adminMode;
     $('adminInvincible').checked=adminOptions.invincible;$('adminOneHit').checked=adminOptions.oneHit;
     for(const [id,key] of [['adminEnemySpeed','enemySpeed'],['adminSpawnRate','spawnRate']]){$(id).value=adminOptions[key];$(`${id}Value`).textContent=`${adminOptions[key]}%`;}
     $('adminStatus').textContent=adminMode?'Admin-Profil aktiv. Die Regler gelten nur für dieses Profil.':'Spieler-Profil aktiv. Die Regler wirken erst nach Aktivierung des Admin-Profils.';
   }
-  function openAdminPanel(){state.mode='menu';state.panelReturn='menu';renderAdminPanel();showScreen('adminScreen');}
+  function renderLabHud(){
+    $('labHud').classList.toggle('hidden',!labRun);
+    if(!labRun)return;
+    const threshold=state.time-5;
+    while(labRun.samples[0]?.time<=threshold)labRun.samples.shift();
+    const dps=labRun.samples.reduce((sum,sample)=>sum+sample.amount,0)/5;
+    $('labDps').textContent=dps.toFixed(1).replace('.',',');
+    $('labDamage').textContent=Math.round(labRun.damage);
+    $('labHits').textContent=labRun.hits;
+  }
+  function startLab(){
+    if(!adminMode)return;
+    startLevel(1);
+    labRun={samples:[],damage:0,hits:0};
+    state.info={...state.info,map:{...trainingMap,name:'ADMIN-LABOR'}};
+    state.toSpawn=0;
+    generateTutorialArena();
+    tutorialEnemy('dummy',player.x+120,player.y,1,{labTarget:true});
+    tutorialEnemy('dummy',player.x+200,player.y,1,{labTarget:true});
+    state.toastTimer=0;$('toast').classList.add('hidden');
+    updateHud();
+  }
+  function openAdminPanel(){labRun=null;state.mode='menu';state.panelReturn='menu';renderAdminPanel();showScreen('adminScreen');}
   function openSettings(fromPause=false){
     state.mode=fromPause?'paused':'menu';state.panelReturn=fromPause?'pauseScreen':'menu';
     $('settingsActions').classList.toggle('hidden',fromPause);
@@ -1639,7 +1732,8 @@
   function refreshUndo(){try{$('saveUndoBtn').classList.toggle('hidden',!localStorage.getItem(backupBeforeImportKey));}catch{$('saveUndoBtn').classList.add('hidden');}}
   function exportSave(){
     try{
-      const backup={...C.createBackup(regular),exportedAt:new Date().toISOString()};
+      const {combo,waves}=C.medalProgress(regular,endlessRecord);
+    const backup={...C.createBackup({...regular,medals:{combo,waves}}),exportedAt:new Date().toISOString()};
       const json=JSON.stringify(backup,null,2);
       if(window.SiegeAndroid&&typeof window.SiegeAndroid.saveBackup==='function'){window.SiegeAndroid.saveBackup(json);backupStatus('Wähle den Speicherort in der Android-Dateiauswahl.');return;}
       const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
@@ -1742,7 +1836,7 @@
     else if(state.tutorialStep===6&&t.bossDown)completeInteractiveTutorial();
   }
   function startTutorial(startsGame=false){
-    leaveEndless();state.environment=null;
+    leaveEndless();labRun=null;state.environment=null;
     state.tutorialStartsGame=startsGame;state.tutorial={move:0,coin:false,xp:false,power:false,upgraded:false,bossDown:false,awarded:0};
     resetCombo();
     state.level=Math.min(save.unlocked,C.MAX_LEVEL);state.info={...C.levelInfo(1),map:trainingMap,boss:false};state.wave=1;state.toSpawn=0;state.spawned=0;state.time=0;state.musicTimer=0;state.musicNote=0;state.tutorialStep=0;
@@ -1784,7 +1878,7 @@
   $('updatesOlder').onclick=()=>showUpdatesPage(updatesPage+1);
   updatesVersion.onchange=()=>showUpdatesPage(Number(updatesVersion.value));
   $('updatesScreen').addEventListener('click',e=>{if(e.target===$('updatesScreen'))closeUpdates();});
-  function openMenu(){leaveEndless();state.mode='menu';input.fire=false;renderMenu();showScreen('menu');}
+  function openMenu(){leaveEndless();labRun=null;state.mode='menu';input.fire=false;renderMenu();showScreen('menu');}
   const modifierChoices=Object.keys(C.WAVE_MODIFIERS);
   function renderModifiers(){
     const allow=endlessRun&&state.endlessBreak&&(state.wave+1)%C.ENDLESS.bossEvery!==0;
@@ -1797,7 +1891,7 @@
     state.mode='paused';input.fire=false;
     const between=!!endlessRun&&state.endlessBreak;
     const delta=between?raceRun.delta:null;
-    let hint=endlessRun?`Nachtgarten · ${state.completedWaves} Wellen · ${elapsedLabel(state.time)}`:'';
+    let hint=labRun?'Zieltest · DPS zählt nur aktive Kampfzeit':endlessRun?`Nachtgarten · ${state.completedWaves} Wellen · ${elapsedLabel(state.time)}`:'';
     if(delta!==null)hint+=` · ${raceDeltaLabel(delta)}`;
     const bossWon=between&&state.completedWaves%C.ENDLESS.bossEvery===0;
     $('pauseRunStats').textContent=bossWon?`${state.kills} Kills · Beste Serie ${state.bestCombo} · ${state.earnedCoins} Münzen · ${state.earnedXp} XP`:'';
@@ -1805,8 +1899,8 @@
     $('pauseTitle').textContent=bossWon?'BOSS BESIEGT.':between?'WELLE GESCHAFFT.':'PAUSE.';
     $('pauseHint').textContent=hint;
     $('resumeBtn').innerHTML=between?`WELLE ${state.wave+1} STARTEN`:'WEITERSPIELEN';
-    $('restartBtn').innerHTML=endlessRun?'NEUER ENDLOSLAUF':'LEVEL NEU STARTEN';
-    $('menuFromPause').textContent=endlessRun?'LAUF BEENDEN':'ZUM MENÜ';
+    $('restartBtn').innerHTML=labRun?'MESSUNG NEU STARTEN':endlessRun?'NEUER ENDLOSLAUF':'LEVEL NEU STARTEN';
+    $('menuFromPause').textContent=labRun?'ZUM LABOR':endlessRun?'LAUF BEENDEN':'ZUM MENÜ';
     $('shopFromPause').textContent=endlessRun?'RUNDEN-UPGRADES ✦':'UPGRADES & SKINS ✦';
     $('pauseScreen').classList.toggle('wave-break',between);
     renderModifiers();
@@ -1842,6 +1936,7 @@
   $('adminTrigger').addEventListener('click',()=>{if(state.screen!=='menu')return;const now=performance.now();if(now-lastAdminTap<420){lastAdminTap=-Infinity;openAdminPanel();}else lastAdminTap=now;});
   $('adminTrigger').addEventListener('dblclick',e=>e.preventDefault());
   $('adminProfileBtn').onclick=changeProfile;
+  $('adminLabBtn').onclick=startLab;
   for(const [id,key] of [['adminInvincible','invincible'],['adminOneHit','oneHit']])$(id).onchange=e=>{adminOptions[key]=e.target.checked;persistAdminOptions();renderAdminPanel();};
   for(const [id,key] of [['adminEnemySpeed','enemySpeed'],['adminSpawnRate','spawnRate']])$(id).oninput=e=>{adminOptions[key]=Number(e.target.value);$(`${id}Value`).textContent=`${adminOptions[key]}%`;persistAdminOptions();};
   document.querySelectorAll('[data-back="menu"]').forEach(b=>b.onclick=backFromPanel);
@@ -1849,7 +1944,7 @@
   document.querySelectorAll('#settingsTabs button').forEach(b=>b.onclick=()=>{state.settingsTab=b.dataset.settingsTab;renderSettings();});
   $('saveExportBtn').onclick=exportSave;$('saveImportBtn').onclick=()=>$('saveFileInput').click();$('saveFileInput').onchange=e=>{const file=e.target.files?.[0];e.target.value='';return selectBackup(file);};$('saveRestoreBtn').onclick=restoreBackup;$('saveUndoBtn').onclick=undoBackup;refreshUndo();
   $('tutorialAgainBtn').onclick=()=>startTutorial(false);$('tutorialUpgradeBtn').onclick=()=>{if(state.mode!=='tutorial'||state.tutorialStep!==5)return;player.trainingBonus=true;state.tutorial.upgraded=true;flashEffect('ring',player.x,player.y,'#a4ffdf',.6,{r:90});sfx('power');};$('tutorialNext').onclick=()=>{if(state.mode!=='tutorialComplete')return;if(state.tutorialStartsGame)startLevel(Math.min(save.unlocked,C.MAX_LEVEL));else openMenu();};$('tutorialSkip').onclick=skipTutorial;
-  $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>endlessRun?startEndless(raceRun?.ghost,raceRun?.category):startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=()=>{if(endlessRun)finishEndless();else openMenu();};
+  $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>labRun?startLab():endlessRun?startEndless(raceRun?.ghost,raceRun?.category):startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=()=>{if(labRun)openAdminPanel();else if(endlessRun)finishEndless();else openMenu();};
   $('resultShop').onclick=()=>openShop(false);$('resultMenu').onclick=openMenu;
   function keyOf(e){return e.key.toLowerCase();}
   addEventListener('keydown',e=>{if(portrait)return;const k=keyOf(e);if(state.screen==='updatesScreen'){if(k==='escape'){e.preventDefault();closeUpdates();}return;}if(['raceScreen','studioScreen','careerScreen'].includes(state.screen)){if(k==='escape'){e.preventDefault();openMenu();}return;}if(k===' '&&state.mode==='paused'&&e.target?.tagName==='BUTTON'&&!armedBinding)return;if(armedBinding){e.preventDefault();if(Object.entries(save.settings.keys).some(([action,key])=>action!==armedBinding&&key===k)){toast('TASTE BEREITS VERGEBEN');return;}save.settings.keys[armedBinding]=k;regular.settings.keys[armedBinding]=k;armedBinding=null;persist(true);renderSettings();return;}
@@ -1923,12 +2018,12 @@
     if(gameplayActive()&&!event.target.closest('button:not(#fireBtn)'))event.preventDefault();
   },{passive:false});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){resetControls();if(state.mode==='playing')pause();}});
-  addEventListener('pagehide',()=>{flushCareer();resetControls();});
+  addEventListener('pagehide',()=>{flushCareer();if(endlessRun)recordEndless();resetControls();});
   if(location.hostname==='localhost'||location.hostname==='127.0.0.1')window.__SIEGE_QA__={
-    snapshot:()=>({screen:state.screen,playerBulletCount:bullets.length,shots:bullets.map(({kind,damage,pierce,bounce,splash,slow,chain})=>({kind,damage,pierce,bounce,splash,slow,chain})),mutator:raceRun?.mutator.id||'standard',bestCombo:state.bestCombo,endless:!!endlessRun,completedWaves:state.completedWaves||0,record:{...endlessRecord},upgrades:{...save.upgrades},weapons:[...save.weapons],skillPoints:save.skillPoints,mode:state.mode,level:state.level,map:state.info.map.id,wave:state.wave,eliteSlot:state.eliteSlot,eliteSpawned:state.eliteSpawned,lootCompass:state.lootCompass?{...state.lootCompass}:null,adminMode,adminOptions:{...adminOptions},tutorialStep:state.tutorialStep,tutorial:state.tutorial?{...state.tutorial}:null,
+    snapshot:()=>({screen:state.screen,lab:!!labRun,playerBulletCount:bullets.length,shots:bullets.map(({kind,damage,pierce,bounce,splash,slow,chain})=>({kind,damage,pierce,bounce,splash,slow,chain})),mutator:raceRun?.mutator.id||'standard',bestCombo:state.bestCombo,endless:!!endlessRun,completedWaves:state.completedWaves||0,record:{...endlessRecord},upgrades:{...save.upgrades},weapons:[...save.weapons],skillPoints:save.skillPoints,mode:state.mode,level:state.level,map:state.info.map.id,wave:state.wave,eliteSlot:state.eliteSlot,eliteSpawned:state.eliteSpawned,lootCompass:state.lootCompass?{...state.lootCompass}:null,adminMode,adminOptions:{...adminOptions},tutorialStep:state.tutorialStep,tutorial:state.tutorial?{...state.tutorial}:null,
       player:player?{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,ammo:player.ammo,reloadTimer:player.reloadTimer,cooldowns:{...player.cooldowns},buffs:{...player.buffs}}:null,
       view:{width:world.viewW,height:world.viewH,cameraX:world.cameraX,cameraY:world.cameraY,mapW:world.mapW,mapH:world.mapH,spawnClear:player?!blocked(player.x,player.y,player.r+30):false},
-      enemies:enemies.map(e=>({type:e.type,elite:!!e.elite,hp:e.hp,x:e.x,y:e.y,speed:e.speed,charge:e.charge?{...e.charge}:null})),pickups:pickups.map(p=>({kind:p.kind,power:p.power,x:p.x,y:p.y,life:p.life,value:p.value})),coins:save.coins,xp:save.xp,xpLevel:save.xpLevel,rewardClaimed:save.tutorialRewardClaimed,
+      enemies:enemies.map(e=>({type:e.type,elite:!!e.elite,hp:e.hp,x:e.x,y:e.y,speed:e.speed,enraged:!!e.enraged,phaseIntro:e.phaseIntro||0,attackCd:e.attackCd,charge:e.charge?{...e.charge}:null})),pickups:pickups.map(p=>({kind:p.kind,power:p.power,x:p.x,y:p.y,life:p.life,value:p.value})),coins:save.coins,xp:save.xp,xpLevel:save.xpLevel,rewardClaimed:save.tutorialRewardClaimed,
       modifier:activeModifierId,toSpawn:state.toSpawn,combo:combo.count,ghost:raceRun?.ghost?.id??null,raceDelta:raceRun?.delta??null}),
     startLevel,startEndless,startTutorial,spawnEnemy,beginWave,finish,firePlayer:playerShoot,
     endWaveForTest:()=>{if(!endlessRun)return;enemies=[];state.spawned=state.toSpawn;state.waveWait=0;},
@@ -1936,6 +2031,7 @@
     dropPower:(power,x,y,life=14)=>{pickups.push({kind:'power',power,x,y,r:15,life,t:0});updateHud();},
     expirePower:()=>{for(const p of pickups)if(p.kind==='power')p.life=0;updateHud();},
     damageFirstEnemy:amount=>{if(enemies[0])damageEnemy(enemies[0],amount);},hurtPlayer:hurt,
+    placeFirstEnemy:(x,y)=>{if(enemies[0]){enemies[0].x=x;enemies[0].y=y;}},
     collectPickup:kind=>{if(!player)return;const p={kind,power:kind==='power'?'rapid':undefined,x:player.x,y:player.y,r:9,value:100,life:10,t:0};pickups.push(p);collectPickup(p);},
     setPlayer:(x,y)=>{if(player){player.x=x;player.y=y;cameraToPlayer(1);updateHud();}},step:update
   };
