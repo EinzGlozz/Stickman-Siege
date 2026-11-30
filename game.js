@@ -44,14 +44,14 @@
   const reduceMotion=()=>!!(motionPreference?.matches||save.settings.reducedMotion);
   let player=null,enemies=[],bullets=[],enemyBullets=[],particles=[],pickups=[],effects=[],nextEnemyId=1;
   const input={keys:new Set(),joyX:0,joyY:0,fire:false,mouseX:0,mouseY:0,mouseAim:false};
-  let joyPointer=null,firePointer=null;
+  let joyPointer=null,firePointer=null,portrait=false;
   function resetControls(){
     input.keys.clear();input.fire=false;input.joyX=0;input.joyY=0;input.mouseAim=false;
     joyPointer=null;firePointer=null;
     $('joystickKnob').style.transform='translate(0,0)';
     $('fireBtn').classList.remove('active');
   }
-  function gameplayActive(){return state.mode==='playing'||state.mode==='tutorial';}
+  function gameplayActive(){return !portrait&&(state.mode==='playing'||state.mode==='tutorial');}
   const clamp=C.clamp,rand=(a,b)=>a+Math.random()*(b-a),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
   const enemyDefs={
     dummy:{hp:55,speed:0,r:18,damage:0,coin:0,xp:0,reach:0,attack:99,color:'#ffcb85'},
@@ -175,11 +175,19 @@
     return{x:clamp(ox+dx*scale,minX,maxX),y:clamp(oy+dy*scale,minY,maxY),angle:Math.atan2(dy,dx),power:target.power,distance:best};
   }
   function resize(){const r=canvas.getBoundingClientRect(),width=Math.max(1,r.width),height=Math.max(1,r.height),dpr=Math.min(devicePixelRatio||1,2);if(width===world.viewW&&height===world.viewH&&dpr===world.dpr)return false;world.viewW=width;world.viewH=height;world.dpr=dpr;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);cameraToPlayer(1);return true;}
-  function refreshViewport(){if(resize()&&(joyPointer!==null||firePointer!==null))resetControls();}
+  function refreshViewport(){
+    if(resize()&&(joyPointer!==null||firePointer!==null))resetControls();
+    const blocked=innerHeight>=innerWidth;
+    if(blocked===portrait)return;
+    portrait=blocked;
+    resetControls();
+    state.last=performance.now();state.accumulator=0;
+    for(const id of [...screens,'hud','mobileControls'])$(id).inert=portrait;
+  }
   addEventListener('resize',refreshViewport);addEventListener('orientationchange',()=>{resetControls();refreshViewport();requestAnimationFrame(refreshViewport);});
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(refreshViewport).observe(canvas);
   if(typeof visualViewport!=='undefined')visualViewport.addEventListener('resize',refreshViewport);
-  resize();
+  refreshViewport();
   const MAX_PARTICLES=80;
   function burst(x,y,color,count=8,power=120,shape='classic'){
     const reduced=reduceMotion();
@@ -630,6 +638,7 @@
     }
   }
   function update(dt){
+    if(portrait)return;
     if(state.toastTimer>0){state.toastTimer-=dt;if(state.toastTimer<=0)$('toast').classList.add('hidden');}
     if(!gameplayActive())return;
     state.time+=dt;updateMusic(dt);state.shake=Math.max(0,state.shake-dt*30);state.flash=Math.max(0,state.flash-dt);
@@ -897,6 +906,7 @@
     }
   }
   function draw(){
+    if(portrait)return;
     const w=world.viewW,h=world.viewH;ctx.clearRect(0,0,w,h);ctx.fillStyle='#081725';ctx.fillRect(0,0,w,h);
     if(player&&state.mode!=='menu'){
       const shake=reduceMotion()?0:state.shake*save.settings.shake/100;ctx.save();ctx.translate((shake?rand(-shake,shake):0)-world.cameraX,(shake?rand(-shake,shake):0)-world.cameraY);
@@ -1326,7 +1336,7 @@
   $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>endlessRun?startEndless(raceRun?.ghost):startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=openMenu;
   $('resultShop').onclick=()=>openShop(false);$('resultMenu').onclick=openMenu;
   function keyOf(e){return e.key.toLowerCase();}
-  addEventListener('keydown',e=>{const k=keyOf(e);if(state.screen==='updatesScreen'){if(k==='escape'){e.preventDefault();closeUpdates();}return;}if(state.screen==='raceScreen'||state.screen==='studioScreen'){if(k==='escape'){e.preventDefault();openMenu();}return;}if(k===' '&&state.mode==='paused'&&e.target?.tagName==='BUTTON'&&!armedBinding)return;if(armedBinding){e.preventDefault();if(Object.entries(save.settings.keys).some(([action,key])=>action!==armedBinding&&key===k)){toast('TASTE BEREITS VERGEBEN');return;}save.settings.keys[armedBinding]=k;regular.settings.keys[armedBinding]=k;armedBinding=null;persist(true);renderSettings();return;}
+  addEventListener('keydown',e=>{if(portrait)return;const k=keyOf(e);if(state.screen==='updatesScreen'){if(k==='escape'){e.preventDefault();closeUpdates();}return;}if(state.screen==='raceScreen'||state.screen==='studioScreen'){if(k==='escape'){e.preventDefault();openMenu();}return;}if(k===' '&&state.mode==='paused'&&e.target?.tagName==='BUTTON'&&!armedBinding)return;if(armedBinding){e.preventDefault();if(Object.entries(save.settings.keys).some(([action,key])=>action!==armedBinding&&key===k)){toast('TASTE BEREITS VERGEBEN');return;}save.settings.keys[armedBinding]=k;regular.settings.keys[armedBinding]=k;armedBinding=null;persist(true);renderSettings();return;}
     if(!gameplayActive()&&k!=='escape'&&e.target?.matches?.('input,select,textarea'))return;
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)||Object.values(save.settings.keys).includes(k))e.preventDefault();
     if(k===save.settings.keys.pause||k==='escape'){if(state.screen==='settingsScreen'){backFromPanel();return;}if(state.mode==='playing')pause();else if(state.mode==='paused'&&state.screen==='pauseScreen')resume();}

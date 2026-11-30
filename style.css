@@ -439,34 +439,6 @@
   .menu-top .brand-mark{display:none}
   .menu-top .studio-link{margin-left:0}
 }
-@media(max-width:500px) and (orientation:portrait){
-  .menu-screen .screen-content{height:auto;min-height:100%;padding:16px max(12px,env(safe-area-inset-right)) 16px max(12px,env(safe-area-inset-left))}
-  .hero{margin:18px 0}
-  .hero h1{font-size:clamp(50px,14vw,75px)}
-  .hero p{margin-top:10px}
-  .menu-footer{margin-top:14px;padding-top:8px}
-  .menu-figure{opacity:.25}
-  .mobile-controls:not(.hidden){display:block!important}
-  .hud-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,1fr) 42px;gap:5px}
-  .hud-level,.health-wrap{width:100%;min-width:0;max-width:none;overflow:hidden;height:52px}
-  .hud-level strong{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  .hud-level #hudWave{white-space:nowrap}
-  .hud-top .icon-button{width:42px;height:42px}
-  .hud-bottom{top:calc(var(--hud-top) + 57px);left:var(--hud-left);right:var(--hud-right);bottom:auto;align-items:start}
-  .hud-bottom .boss-hud{min-width:0}
-  .challenge-hud{top:calc(var(--hud-top) + 96px)}
-  .tutorial-card{top:auto;bottom:calc(max(22%,env(safe-area-inset-bottom)) + var(--control-size));left:var(--hud-left);width:calc(100% - var(--hud-left) - var(--hud-right));max-width:440px}
-  .tutorial-card h2{font-size:21px}
-  .tutorial-screen.completed .tutorial-card{max-width:calc(100% - 24px)}
-  .updates-footer{flex-wrap:wrap}
-  .updates-nav{min-width:100%}
-  .updates-footer .updates-dismiss{width:100%}
-}
-@media(max-width:540px) and (orientation:portrait){
-  .studio-layout{grid-template-columns:1fr}
-  .studio-preview canvas{max-height:155px;object-fit:contain}
-  .studio-header .coin-pill{font-size:.75rem}
-}
 @media(max-height:380px) and (orientation:landscape){
   .studio{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:4px}
   .studio-options{padding:4px;grid-template-columns:86px minmax(0,1fr);align-items:center;gap:3px}
@@ -475,4 +447,11 @@
   .studio-options > label{font-size:.75rem}
   .studio-colors label{font-size:.75rem}
   .studio-actions{margin:0}
+}
+
+.orientation-gate{display:none}
+@media(orientation:portrait){
+  .orientation-gate{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;background:radial-gradient(ellipse at center,#1b3548,#080f1d 70%);color:#e7faf7}
+  .orientation-gate strong{font:900 clamp(25px,8vw,40px)/1.1 Impact,Haettenschweiler,system-ui,sans-serif}
+  .orientation-gate p{font-size:1rem;color:#b9d5dc}
 }

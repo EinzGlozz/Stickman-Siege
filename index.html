@@ -91,10 +91,13 @@
         <button id="updatesClose" class="updates-close" type="button" aria-label="Update-Anzeige schließen">×</button>
       </header>
       <!-- Keep the archive in release order, newest first. -->
-      <ul class="updates-list" data-patch="Skin-Studio &amp; Touch" data-date="30.11.2026">
+      <ul class="updates-list" data-patch="Nur Querformat" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Spiel im Querformat</strong><ul class="update-points"><li>Spiel und Studio öffnen sich im Querformat</li><li>Beim Drehen ins Hochformat hält die Runde an</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Skin-Studio &amp; Touch" data-date="30.11.2026">
         <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Skin-Studio</strong><ul class="update-points"><li>Vier Farben, Muster und Live-Vorschau</li><li>3 Startplätze für eigene Skins</li></ul></div></li>
         <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Themes und Treffer-Effekte</strong><ul class="update-points"><li>Vorschau und Freischaltung mit Münzen</li></ul></div></li>
-        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Touch-Steuerung</strong><ul class="update-points"><li>Multitouch und anpassbarer Stick</li><li>Hoch- und Querformat</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Touch-Steuerung</strong><ul class="update-points"><li>Multitouch und anpassbarer Stick</li></ul></div></li>
       </ul>
       <ul class="updates-list hidden" data-patch="Kompakte Menüs &amp; Archiv" data-date="30.11.2026">
         <li class="update-item"><img class="update-thumb" src="assets/patch-magazine.svg" width="48" height="48" alt=""><div><strong>Munitionsanzeige</strong><ul class="update-points"><li>Fünf Segmente ohne Text</li><li>Nachladestreifen auch im Admin-Profil</li></ul></div></li>
@@ -202,6 +205,10 @@
       </div>
     </div>
   </section>
+  <div class="orientation-gate" role="status">
+    <strong>Handy quer halten</strong>
+    <p>Drehe dein Gerät, um weiterzuspielen.</p>
+  </div>
 </main>
 <script src="core.js" defer></script><script src="game.js" defer></script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>

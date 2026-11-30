@@ -1,10 +1,9 @@
-# Stickman Siege v19
+# Stickman Siege v20
 
-## Skin-Studio, Themes und Touch-Steuerung
+## Spiel im Querformat
 
-- Eigene Stickman-Farben und Muster mit Live-Vorschau und drei Startplätzen.
-- Freischaltbare Hintergründe und Treffer-Effekte im Studio.
-- Unabhängige Touch-Eingaben für Joystick und Feuer sowie einstellbare Totzone und Joystick-Reichweite.
+- Spiel und Studio sind im Querformat verfügbar.
+- Im Hochformat erscheint ein Drehhinweis. Das laufende Spiel hält an.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 
