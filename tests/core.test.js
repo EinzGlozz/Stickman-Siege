@@ -314,6 +314,27 @@ test('reload progress is bounded and new accessibility options keep older contro
   assert.equal(restored.settings.highContrast,1);
 });
 
+test('mastery on each weapon is independent, capped at five levels and preserved in backups',()=>{
+  const legacy=C.defaultSave();delete legacy.mastery;delete legacy.medals;
+  const save=C.migrateSave(legacy);
+  assert.deepEqual(C.weaponMastery(save.mastery.pistol),{points:0,level:1,bonus:0,next:400});
+  save.mastery.pistol={damage:360,kills:1};
+  save.mastery.bow={damage:500000,kills:50};
+  const restored=C.readBackup(C.createBackup(save));
+  assert.equal(C.weaponMastery(restored.mastery.pistol).level,2);
+  assert.equal(C.weaponMastery(restored.mastery.bow).bonus,8);
+  assert.equal(C.weaponMastery(restored.mastery.bow).next,null);
+  assert.equal(C.weaponMastery(restored.mastery.shotgun).level,1);
+});
+
+test('medals derive boss, combo and night garden milestones without bonuses',()=>{
+  const profile=C.migrateSave({best:60,medals:{combo:10,waves:6}});
+  const progress=C.medalProgress(profile,{wave:3,bestCombo:25});
+  assert.deepEqual(progress,{bosses:2,combo:25,waves:6});
+  assert.equal(C.MEDALS.filter(m=>progress[m.stat]>=m.target).length,4);
+  assert.deepEqual(profile.medals,{combo:10,waves:6});
+});
+
 test('admin test profile has all maps, equipment and resources', () => {
   const admin = C.adminSave();
   assert.equal(admin.unlocked, C.MAX_LEVEL);

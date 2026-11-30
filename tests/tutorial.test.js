@@ -678,6 +678,77 @@ test('bow synergy is shown in equipment and adds piercing without using more amm
   assert.match(h.el('resultSummary').textContent,/Doppelte Spitze/);
 });
 
+test('weapon damage earns mastery in campaign and changes later shots only for that weapon',()=>{
+  const profile=C.defaultSave();profile.tutorialDone=true;profile.mastery.pistol.damage=390;
+  const storage=new Map([['stickman-siege-v3',JSON.stringify(profile)]]),h=gameHarness({storage});
+  h.qa.startLevel(1);h.qa.spawnEnemy();
+  const {x,y}=h.qa.snapshot().player;
+  h.qa.placeFirstEnemy(x+70,y);h.qa.firePlayer();h.qa.step(.12);
+  h.el('pauseBtn').onclick();
+  const stored=JSON.parse(storage.get('stickman-siege-v3'));
+  assert.equal(C.weaponMastery(stored.mastery.pistol).level,2);
+  assert.equal(stored.mastery.bow.damage,0);
+  const reloaded=gameHarness({storage});reloaded.qa.startLevel(1);reloaded.qa.firePlayer();
+  assert.ok(Math.abs(reloaded.qa.snapshot().shots[0].damage-18.36)<1e-8);
+  reloaded.qa.startEndless();reloaded.qa.firePlayer();
+  assert.equal(reloaded.qa.snapshot().shots[0].damage,18);
+});
+
+test('the campaign boss announces phase two once at half health and retains its attack warning',()=>{
+  const profile=C.defaultSave();profile.tutorialDone=true;
+  const h=gameHarness({storage:new Map([['stickman-siege-v3',JSON.stringify(profile)]])});
+  h.qa.startLevel(30);h.qa.beginWave(3);h.qa.spawnEnemy();
+  const {x,y}=h.qa.snapshot().player;h.qa.placeFirstEnemy(x+170,y);
+  const hp=h.qa.snapshot().enemies[0].hp;
+  h.qa.damageFirstEnemy(hp/2-1);
+  assert.equal(h.qa.snapshot().enemies[0].enraged,false);
+  h.qa.damageFirstEnemy(1);
+  assert.match(h.el('bossPhase').textContent,/PHASE 2/);
+  assert.equal(h.qa.snapshot().enemies[0].phaseIntro,C.BOSS_PHASE.announcement);
+  h.qa.step(.5);
+  h.qa.damageFirstEnemy(1);
+  assert.ok(h.qa.snapshot().enemies[0].phaseIntro<C.BOSS_PHASE.announcement);
+  assert.equal(h.qa.snapshot().enemies[0].charge,null);
+  h.qa.step(.7);h.qa.step(.05);
+  const boss=h.qa.snapshot().enemies[0];
+  assert.equal(boss.charge.duration,C.BOSS_PATTERNS.grass.normalWarn);
+  h.qa.step(boss.charge.duration+.01);
+  assert.ok(h.qa.snapshot().enemies[0].attackCd<1.85);
+});
+
+test('admin test targets measure damage, freeze in pause and never give progress',()=>{
+  const saved=JSON.stringify(C.defaultSave()),storage=new Map([['stickman-siege-v3',saved]]);
+  const h=gameHarness({storage});
+  h.el('adminLabBtn').onclick();assert.equal(h.qa.snapshot().lab,false);
+  h.el('adminProfileBtn').onclick();
+  h.el('adminOneHit').onchange({target:{checked:true}});
+  h.el('adminLabBtn').onclick();
+  assert.equal(h.qa.snapshot().lab,true);
+  h.qa.damageFirstEnemy(50);h.qa.step(.08);
+  assert.equal(h.el('labDamage').textContent,50);
+  assert.equal(h.el('labDps').textContent,'10,0');
+  assert.equal(h.qa.snapshot().enemies.length,2);
+  assert.equal(h.qa.snapshot().pickups.length,0);
+  h.el('pauseBtn').onclick();h.qa.step(6);
+  assert.equal(h.el('labDps').textContent,'10,0');
+  h.qa.setPlayer(100,100);h.el('resumeBtn').onclick();
+  for(let i=0;i<60;i++)h.qa.step(.1);
+  assert.equal(h.el('labDps').textContent,'0,0');
+  h.el('pauseBtn').onclick();h.el('restartBtn').onclick();
+  assert.equal(h.el('labDamage').textContent,0);
+  assert.equal(storage.get('stickman-siege-v3'),saved);
+});
+
+test('medals combine prior campaign victories with local night garden records',()=>{
+  const profile=C.defaultSave();profile.best=30;
+  const storage=new Map([['stickman-siege-v3',JSON.stringify(profile)],
+    ['stickman-siege-endless-v1',JSON.stringify({wave:5,bestCombo:10})]]);
+  const h=gameHarness({storage});
+  h.el('updatesClose').onclick();h.el('questBtn').onclick();h.el('careerMedals').onclick();
+  assert.equal(h.el('careerTitle').textContent,'Medaillen');
+  assert.equal(h.el('careerHint').textContent,'3 / 6 Medaillen erhalten');
+});
+
 test('weekly runs save a separate record and can end with a summary',()=>{
   const profile=JSON.stringify(C.defaultSave()),storage=new Map([['stickman-siege-v3',profile]]);
   const h=gameHarness({storage}),mutator=C.weeklyMutator();

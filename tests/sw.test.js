@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-test('v25 caches versioned assets, preserves other apps and serves offline navigation',async()=>{
+test('v26 caches versioned assets, preserves other apps and serves offline navigation',async()=>{
   const handlers=new Map(),deleted=[],precache=[];
   const cache={
     addAll(files){precache.push(...files);},
@@ -14,15 +14,15 @@ test('v25 caches versioned assets, preserves other apps and serves offline navig
     self:{location:{origin:'https://s.test'},skipWaiting:()=>{},clients:{claim:()=>{}},
       addEventListener:(name,handler)=>handlers.set(name,handler)},
     Response,URL,fetch:async()=>{throw new Error('offline');},
-    caches:{open:async()=>cache,keys:async()=>['another-project','stickman-siege-v24','stickman-siege-v25'],
+    caches:{open:async()=>cache,keys:async()=>['another-project','stickman-siege-v25','stickman-siege-v26'],
       delete:async key=>deleted.push(key)}
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dist/sw.js'),'utf8'),startup);
   const lifecycle=name=>new Promise(resolve=>handlers.get(name)({waitUntil:resolve}));
   await lifecycle('install');
   await lifecycle('activate');
-  for(const entry of ['./core.js?v=25','./game.js?v=25','./style.css?v=25'])assert.ok(precache.includes(entry));
-  assert.deepEqual(deleted,['stickman-siege-v24']);
+  for(const entry of ['./core.js?v=26','./game.js?v=26','./style.css?v=26'])assert.ok(precache.includes(entry));
+  assert.deepEqual(deleted,['stickman-siege-v25']);
   const request=(pathname,mode)=>new Promise(resolve=>handlers.get('fetch')({
     request:{url:`https://s.test/${pathname}`,mode,method:'GET'},respondWith:resolve
   }));

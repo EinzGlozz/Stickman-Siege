@@ -1,4 +1,4 @@
-# Stickman Siege · Version 25
+# Stickman Siege · Version 26
 
 Ein 2D-Stickman-Shooter für Handy und Computer. Du kämpfst gegen Zombies, Skelette, Ghule, Golems, Geister und Dämonen, sammelst Münzen, XP und animierte Powerups, kaufst Upgrades und besiegst Kartenbosse.
 
@@ -14,9 +14,16 @@ Die Web-Version läuft lokal in deinem Browser. Spielstände und Einstellungen b
 | --- | --- |
 | **Android** | Den Spiel-Link in **Chrome** öffnen → Menü **⋮** → **App installieren** oder **Zum Startbildschirm hinzufügen**. |
 | **iPhone / iPad** | Den Spiel-Link in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**. |
-| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v25.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
+| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v26.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
 
 Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusätzlich eine ältere [Test-APK mit Nachtgarten](https://github.com/EinzGlozz/Stickman-Siege/blob/codex/android-apk/README-ANDROID.md). Die jüngsten Änderungen sind in der Web-App und im aktuellen PC-ZIP enthalten.
+
+## Neu in v26
+
+- **Meisterschaft.** In der Kampagne gibt ein Schadenspunkt einen Meisterschaftspunkt für die auslösende Waffe. Ein Kill gibt zusätzlich 40 Punkte. Jede Waffe hat fünf Stufen und bis zu 8 % mehr Schaden bei voller Meisterschaft. Bonus und Fortschritt stehen unter **Ausrüstung → Waffen**. Nachtgarten und Training haben eigene Regeln.
+- **Boss-Phasen.** Die sechs Kampagnenbosse schalten bei halbem Leben in Phase 2. Die eigene Ansage erscheint in der Boss-Leiste. Angriffe behalten ihre Warnzeit und folgen danach schneller aufeinander.
+- **Zieltest.** Im Admin-Labor zuerst das Testprofil aktivieren und **Zieltest öffnen · DPS** wählen. Zwei Zielpuppen eignen sich für Durchschuss und Kettenfunke. Die Anzeige rechnet Schaden aus den letzten fünf aktiven Sekunden auf eine Sekunde um. Der Zähler umfasst normale Waffen, Synergien, automatische Perks und Spezialangriffe. Über Pause gelangst du zur Ausrüstung oder kannst die Messung neu starten.
+- **Medaillen.** Unter **Aufträge → Medaillen** stehen sechs Abzeichen für besiegte Kartenbosse, die beste Kill-Serie und die tiefste Nachtgarten-Welle. Die Sicherung enthält Meisterschaft und erreichte Medaillenfortschritte.
 
 ## Neu in v25
 
@@ -27,10 +34,11 @@ Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusä
 - **Auswertung.** Nach Boss-Siegen und beendeten Nachtgarten-Läufen siehst du die beste Serie, Ausrüstungseffekte, Beute und den letzten gemeinsamen Wellenvergleich mit dem Geist.
 - **Sicherung.** Das Spiel ergänzt bei älteren lokalen Daten `schemaVersion: 1`. Das JSON-Backup-Format bleibt kompatibel. Eine Vorschau geht der Wiederherstellung voraus, und ein vorheriger Stand lässt sich zurückholen. Ein unbekanntes Schema bleibt lokal geschützt.
 
-## Releases v13 bis v25
+## Releases v13 bis v26
 
 | Version | Änderungen |
 | --- | --- |
+| [v26](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v26) | Meisterschaft, Boss-Phasen, Zieltest und Medaillen |
 | [v25](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v25) | Synergien, Wochenmutatoren und Spielstand-Migration |
 | [v24](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v24) | Kompaktes Tutorial |
 | [v23](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v23) | Safari-Zoomschutz |

@@ -21,3 +21,10 @@ Der Desktopbrowser-Test des Skin-Studios umfasste Vorschau, Käufe, Reload und e
 - [ ] In beiden Einstellungen für Zielhilfe laufen und feuern. Im Grafik-Reiter hohen Kontrast auf einer hellen sowie dunklen Karte mit Normal- und Superattacke vergleichen.
 - [ ] Im Nachtgarten Standard und den Wochenmutator starten. Einen gültigen und einen bewusst beschädigten Testgeist über die Dateiauswahl laden. Für die Ergebnisansicht einen Lauf freiwillig beenden und einen Boss besiegen.
 - [ ] Installierte PWA aktualisieren und anschließend im Flugmodus erneut öffnen. Den bisherigen Spielstand und die geladenen Assets prüfen.
+
+## v26
+
+- [ ] Waffen-Meisterschaft nach einem Kampagnenlevel im Waffenreiter prüfen, danach Backup und Reload vergleichen.
+- [ ] In einem Kartenbosskampf die Halbzeitansage und die engeren Angriffspausen mit reduziertem Bewegungsmodus prüfen.
+- [ ] Im Admin-Zieltest mehrere Waffen und Synergien ausprobieren. Anzeige, Messung zurücksetzen und Blick auf die Werte im normalen Profil prüfen.
+- [ ] Medaillen, Waffenzeilen und DPS-Anzeige in iOS Safari und Android Chrome im kurzen Querformat prüfen.

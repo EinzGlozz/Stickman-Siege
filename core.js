@@ -39,7 +39,7 @@
   }
   const TUTORIAL_REWARD = 300;
   const COMBAT={magazineSize:5,reloadSeconds:1.8,normalIntervalScale:1.5,minNormalInterval:.24,rapidIntervalMultiplier:.75,minRapidInterval:.20,rapidDuration:4};
-  const UPDATE_ID='v25';
+  const UPDATE_ID='v26';
   function freshMagazine(){return{ammo:COMBAT.magazineSize,reloadTimer:0};}
   function reloadProgress(remaining){return clamp(1-remaining/COMBAT.reloadSeconds,0,1);}
   const ENDLESS_MAP={id:'garden',name:'NACHTGARTEN',subtitle:'Glasruinen unter ewiger Nacht',ground:'#102d2b',tile:'#1c423b',line:'#397d7945',accent:'#d6b879',cover:'#31594b',edge:'#91bbaa',boss:'GLASWURZEL'};
@@ -51,7 +51,7 @@
     speedScale:w=>Math.min(1+.018*(w-1),1.3),bossHpScale:w=>Math.min(1+.16*(w/5-1),2.2)};
   function endlessInfo(wave){const w=Number.isFinite(Number(wave))?Math.max(1,Math.floor(Number(wave))):1;return{global:1,mapIndex:0,local:w,map:ENDLESS_MAP,boss:w%ENDLESS.bossEvery===0};}
   function createEndlessSave(settings){const s=defaultSave();s.settings=settings;s.coins=ENDLESS.startCoins;s.tutorialDone=true;return s;}
-  function sanitizeEndlessRecord(raw){const s=raw&&typeof raw==='object'?raw:{};return{wave:finiteInt(s.wave,0,0,1000000000),seconds:finiteInt(s.seconds,0,0,1000000000),kills:finiteInt(s.kills,0,0,1000000000)};}
+  function sanitizeEndlessRecord(raw){const s=raw&&typeof raw==='object'?raw:{};return{wave:finiteInt(s.wave,0,0,1000000000),seconds:finiteInt(s.seconds,0,0,1000000000),kills:finiteInt(s.kills,0,0,1000000000),bestCombo:finiteInt(s.bestCombo,0,0,1000000000)};}
 
   const WAVE_MODIFIERS = {
     standard: {name:'Standard', detail:'Unveränderte Welle', extra:0, speed:1, xp:1, coins:1},
@@ -155,6 +155,34 @@
     {id:'brick',icon:'▦',name:'ZIEGELWERFER',desc:'Schwere Steine mit Flächenschaden.',cost:1500,rate:1,damage:42,speed:500,shots:1,spread:0,color:'#ff9a83',splash:52},
     {id:'football',icon:'◉',name:'FUSSBALLKANONE',desc:'Prallende Bälle treffen mehrfach.',cost:1750,rate:.9,damage:31,speed:590,shots:1,spread:0,color:'#f9fcff',bounce:2}
   ];
+  const MASTERY_STEPS=[0,400,1200,2600,5000];
+  function sanitizeMastery(raw){
+    return Object.fromEntries(WEAPONS.map(({id})=>[id,{
+      damage:finiteInt(raw?.[id]?.damage,0,0,1e9),kills:finiteInt(raw?.[id]?.kills,0,0,1e9)
+    }]));
+  }
+  function weaponMastery(progress){
+    const points=progress?(progress.damage+40*progress.kills):0;
+    const level=MASTERY_STEPS.filter(target=>points>=target).length;
+    return {points,level,bonus:(level-1)*2,next:MASTERY_STEPS[level]??null};
+  }
+  const MEDALS=[
+    {id:'boss-one',name:'Bossjäger',detail:'Besiege einen Kartenboss.',stat:'bosses',target:1},
+    {id:'boss-six',name:'Kartenbezwinger',detail:'Besiege alle sechs Kartenbosse.',stat:'bosses',target:6},
+    {id:'combo-ten',name:'Im Lauf',detail:'Erreiche eine Serie von 10 Kills.',stat:'combo',target:10},
+    {id:'combo-twenty-five',name:'Unaufhaltsam',detail:'Erreiche eine Serie von 25 Kills.',stat:'combo',target:25},
+    {id:'garden-five',name:'Wurzelbrecher',detail:'Schaffe 5 Nachtgarten-Wellen.',stat:'waves',target:5},
+    {id:'garden-twenty',name:'Nachtwächter',detail:'Schaffe 20 Nachtgarten-Wellen.',stat:'waves',target:20}
+  ];
+  function sanitizeMedals(raw){
+    return {combo:finiteInt(raw?.combo,0,0,1e9),waves:finiteInt(raw?.waves,0,0,1e9)};
+  }
+  function medalProgress(save,endless){
+    return {bosses:Math.min(MAPS.length,Math.floor(save.best/LEVELS_PER_MAP)),
+      combo:Math.max(save.medals.combo,endless?.bestCombo??0),
+      waves:Math.max(save.medals.waves,endless?.wave??0)};
+  }
+  const BOSS_PHASE={hpFraction:.5,announcement:1.15,recovery:.75,superCooldown:.78};
   const BOSS_PATTERNS = {
     grass:{normal:'DORNENFÄCHER',super:'WURZELFALLE',normalWarn:.72,superWarn:1.05},
     desert:{normal:'SANDLANZEN',super:'SANDSTURM',normalWarn:.72,superWarn:1.05},
@@ -360,7 +388,7 @@
     return {schemaVersion:SAVE_SCHEMA,coins:0,unlocked:1,best:0,xp:0,xpLevel:1,skillPoints:0,
       upgrades:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),
       ownedSkins:['soldier'],skin:'soldier',ownedWeapons:['pistol'],weapons:['pistol'],ownedPerks:[],perks:[],tutorialDone:false,tutorialSkipped:false,tutorialRewardClaimed:false,
-      looks:sanitizeLooks(),career:sanitizeCareer(),
+      looks:sanitizeLooks(),career:sanitizeCareer(),mastery:sanitizeMastery(),medals:sanitizeMedals(),
       settings:{master:70,music:38,sfx:75,particles:75,shake:65,menuMotion:1,reducedMotion:0,highContrast:0,aimAssist:1,joyX:6,joyY:7,fireX:6,fireY:8,joyRadius:33,joyDeadzone:18,keys:{up:'w',down:'s',left:'a',right:'d',fire:' ',pause:'p'}}};
   }
   function sanitizeSave(raw){
@@ -382,6 +410,7 @@
       weapons:weapons.length?weapons:['pistol'],
       ownedPerks,perks:validIds(s.perks,PERKS).filter(id=>ownedPerks.includes(id)).slice(0,2),
       looks:sanitizeLooks(s.looks),career:sanitizeCareer(s.career),
+      mastery:sanitizeMastery(s.mastery),medals:sanitizeMedals(s.medals),
       tutorialDone:s.tutorialDone===true,tutorialSkipped:s.tutorialSkipped===true,tutorialRewardClaimed:s.tutorialRewardClaimed===true,
       settings:{master:finiteInt(settings.master,d.settings.master,0,100),music:finiteInt(settings.music,d.settings.music,0,100),sfx:finiteInt(settings.sfx,d.settings.sfx,0,100),
         particles:finiteInt(settings.particles,d.settings.particles,0,100),shake:finiteInt(settings.shake,d.settings.shake,0,100),menuMotion:finiteInt(settings.menuMotion,d.settings.menuMotion,0,1),
@@ -428,5 +457,5 @@
     }
     return migrateSave(s);
   }
-  return {SAVE_SCHEMA,migrateSave,LEVELS_PER_MAP,MAPS,MAX_LEVEL,ENVIRONMENTS,ENV_TILE,environmentZone,environmentAt,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,reloadProgress,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,WAVE_MODIFIERS,waveModifier,COMBO_WINDOW,advanceCombo,RACE,raceWeek,WEEKLY_MUTATORS,STANDARD_RACE,weeklyMutator,raceName,readGhost,rankGhosts,ghostPosition,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SYNERGIES,activeSynergies,synergyShot,SKINS,POWERUPS,BOSS_PATTERNS,LOOK_PARTS,LOOK_ITEMS,SLOT_PRICES,freshSkin,sanitizeSkin,sanitizeLooks,unlockLook,joystickVector,QUESTS,SIEGE_PASS,sanitizeCareer,questProgress,questClaims,claimQuest,claimPass,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
+  return {SAVE_SCHEMA,migrateSave,weaponMastery,MEDALS,medalProgress,BOSS_PHASE,LEVELS_PER_MAP,MAPS,MAX_LEVEL,ENVIRONMENTS,ENV_TILE,environmentZone,environmentAt,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,reloadProgress,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,WAVE_MODIFIERS,waveModifier,COMBO_WINDOW,advanceCombo,RACE,raceWeek,WEEKLY_MUTATORS,STANDARD_RACE,weeklyMutator,raceName,readGhost,rankGhosts,ghostPosition,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SYNERGIES,activeSynergies,synergyShot,SKINS,POWERUPS,BOSS_PATTERNS,LOOK_PARTS,LOOK_ITEMS,SLOT_PRICES,freshSkin,sanitizeSkin,sanitizeLooks,unlockLook,joystickVector,QUESTS,SIEGE_PASS,sanitizeCareer,questProgress,questClaims,claimQuest,claimPass,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
 });
