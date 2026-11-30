@@ -20,6 +20,8 @@
   let comboBannerUntil=0;
   const raceStorageKey='stickman-siege-weekly-races-v1';
   let raceBoard={week:C.raceWeek(),own:null,rivals:[]};
+  const SHOP_PAGE_SIZE=4,RACE_PAGE_SIZE=3;
+  let shopPage=0,racePage=0;
   let endlessRecord;
   try{endlessRecord=C.sanitizeEndlessRecord(JSON.parse(localStorage.getItem('stickman-siege-endless-v1')||'{}'));}catch{endlessRecord=C.sanitizeEndlessRecord({});}
   function isBossWave(){return state.info.boss&&(!!endlessRun||state.wave===3);}
@@ -222,7 +224,8 @@
     challenge.classList.toggle('hidden',!tags.length);
     const w=C.WEAPONS.find(w=>w.id===save.weapons[0])||C.WEAPONS[0],rate=C.weaponInterval(w,save.upgrades.rate,player.buffs.rapid>0),left=player.cooldowns[w.id]||0;
     const ready=player.reloadTimer>0?1-player.reloadTimer/C.COMBAT.reloadSeconds:1-clamp(left/Math.max(.05,rate),0,1);
-    $('fireBtn').style.setProperty('--ready',`${Math.round(100*ready)}%`);$('fireBtn').setAttribute('aria-label',player.reloadTimer>0?'Schießen · Magazin lädt nach':`Schießen · ${player.ammo} von ${C.COMBAT.magazineSize} Salven`);$('ammoButtonLabel').textContent=player.reloadTimer>0?'LÄDT':`${player.ammo} / ${C.COMBAT.magazineSize}`;
+    $('fireBtn').style.setProperty('--ready',`${Math.round(100*ready)}%`);
+    $('fireBtn').setAttribute('aria-label',player.reloadTimer>0?'Schießen · Magazin lädt nach':`Schießen · ${player.ammo} von ${C.COMBAT.magazineSize} Salven`);
   }
   function beginWave(wave,choice='standard'){
     resetCombo();
@@ -321,11 +324,15 @@
   function renderRaceBoard(){
     const own=raceBoard.own;
     const rows=C.rankGhosts([...(own?[own]:[]),...raceBoard.rivals]);
+    const pageCount=Math.max(1,Math.ceil(rows.length/RACE_PAGE_SIZE));
+    racePage=clamp(racePage,0,pageCount-1);
+    updatePager('race',racePage,pageCount);
     $('raceWeek').textContent=`Woche ab ${raceBoard.week.split('-').reverse().join('.')} · UTC`;
     $('raceShare').disabled=!own;
     $('raceEmpty').classList.toggle('hidden',rows.length>0);
     const list=$('raceRows');list.innerHTML='';
-    rows.forEach(entry=>{
+    list.start=racePage*RACE_PAGE_SIZE+1;
+    rows.slice(racePage*RACE_PAGE_SIZE,(racePage+1)*RACE_PAGE_SIZE).forEach(entry=>{
       const row=document.createElement('li');
       const cells=document.createElement('div');
       const score=document.createElement('div');
@@ -351,6 +358,7 @@
   }
   function openRaceBoard(){
     refreshRaceBoard();
+    racePage=0;
     $('raceStatus').textContent='';
     renderRaceBoard();
     showScreen('raceScreen');
@@ -371,6 +379,11 @@
       raceBoard.rivals=C.rankGhosts([...raceBoard.rivals,entry]);
       const kept=raceBoard.rivals.some(ghost=>ghost.id===entry.id);
       const saved=kept&&persistRaceBoard();
+      if(kept){
+        const all=C.rankGhosts([...(raceBoard.own?[raceBoard.own]:[]),...raceBoard.rivals]);
+        const index=all.findIndex(ghost=>ghost.id===entry.id);
+        if(index>=0)racePage=Math.floor(index/RACE_PAGE_SIZE);
+      }
       renderRaceBoard();
       $('raceStatus').textContent=kept?(saved?'Geist hinzugefügt.':'Geist für diese Sitzung hinzugefügt.'):'Der Lauf liegt außerhalb deiner zehn besten importierten Läufe.';
     }catch(error){
@@ -800,7 +813,6 @@
     ctx.save();ctx.shadowBlur=0;ctx.fillStyle='#07151ee8';ctx.fillRect(x-3,y-3,70,16);
     for(let i=0;i<C.COMBAT.magazineSize;i++){ctx.fillStyle=!reloading&&i<player.ammo?(player.ammo<=2?'#f0bf76':'#7ef4df'):'#344b58';ctx.fillRect(x+i*13,y,11,8);}
     if(reloading){ctx.fillStyle='#f0bf76';ctx.fillRect(x,y+10,63*(1-player.reloadTimer/C.COMBAT.reloadSeconds),3);}
-    if(y-world.cameraY>82){ctx.font='bold 14px sans-serif';ctx.textAlign='center';ctx.fillStyle='#e8faf6';ctx.fillText(reloading?'LÄDT':`${player.ammo} / ${C.COMBAT.magazineSize}`,player.x,y-7);}
     ctx.restore();
   }
   function drawEffects(){for(const e of effects){const f=clamp(e.life/e.max,0,1);ctx.save();ctx.globalAlpha=f;ctx.shadowColor=e.color;ctx.shadowBlur=14;
@@ -835,22 +847,33 @@
   }
   function openLevels(){leaveEndless();state.selectedMap=C.levelInfo(Math.min(save.unlocked,C.MAX_LEVEL)).mapIndex;renderLevels();state.mode='menu';state.panelReturn='menu';showScreen('levelsScreen');}
   function createShopCard(icon,name,desc,level,buyText,disabled,onClick,accent){const card=document.createElement('article');card.className='shop-card';card.innerHTML=`<div class="shop-icon" style="${accent?`color:${accent};border-color:${accent}55`:''}">${icon}</div><div><div class="shop-title">${name}</div><p class="shop-desc">${desc}</p><div class="shop-level">${level}</div></div><button class="shop-buy" ${disabled?'disabled':''}>${buyText}</button>`;card.querySelector('button').onclick=onClick;return card;}
+  function updatePager(id,page,count){
+    $(`${id}Pager`).classList.toggle('hidden',count<=1);
+    $(`${id}Prev`).disabled=page===0;
+    $(`${id}Next`).disabled=page===count-1;
+    $(`${id}Page`).textContent=`${page+1} / ${count}`;
+  }
   function renderShop(){
     if(endlessRun&&player)updateHud();
     $('shopTitle').innerHTML=endlessRun?'RUNDEN<em>-UPGRADES.</em>':'RÜSTE DICH <em>AUF.</em>';$('shopHint').textContent=endlessRun?'Nur für diesen Endloslauf. Eigene Münzen und XP; keine Wirkung auf normale Levels.':'Monster lassen XP und Münzen fallen. XP-Stufen geben Upgrade-Punkte.';
     $('shopCoins').textContent=adminMode?'∞':save.coins;$('shopXp').textContent=adminMode?'XP ∞':`XP ${save.xpLevel} · ${save.xp}/${C.xpRequired(save.xpLevel)}`;$('shopPoints').textContent=adminMode?'∞ UPGRADE-PUNKTE':`${save.skillPoints} UPGRADE-PUNKTE`;
     document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('selected',b.dataset.tab===state.shopTab));
-    const grid=$('shopGrid');grid.innerHTML='';
+    const grid=$('shopGrid'),cards=[];
+    grid.innerHTML='';
     if(state.shopTab==='upgrades')for(const u of C.UPGRADES){const level=save.upgrades[u.id],price=C.upgradeCost(u,level),points=C.pointCost(level),maxed=level>=u.max,afford=adminMode||save.coins>=price&&save.skillPoints>=points;
-      grid.append(createShopCard(u.icon,u.name,u.desc,`STUFE ${level} / ${u.max}`,maxed?'MAXIMUM':`◆ ${price} + ✦ ${points}`,maxed||!afford,()=>{if(maxed||!afford)return;save.coins-=price;save.skillPoints-=points;save.upgrades[u.id]++;if(endlessRun&&u.id==='health'&&player){player.maxHp+=24;player.hp=Math.min(player.maxHp,player.hp+24);updateHud();}persist();renderShop();renderMenu();}));}
+      cards.push(createShopCard(u.icon,u.name,u.desc,`STUFE ${level} / ${u.max}`,maxed?'MAXIMUM':`◆ ${price} + ✦ ${points}`,maxed||!afford,()=>{if(maxed||!afford)return;save.coins-=price;save.skillPoints-=points;save.upgrades[u.id]++;if(endlessRun&&u.id==='health'&&player){player.maxHp+=24;player.hp=Math.min(player.maxHp,player.hp+24);updateHud();}persist();renderShop();renderMenu();}));}
     else if(state.shopTab==='weapons')for(const w of C.WEAPONS){const owned=save.ownedWeapons.includes(w.id),equipped=save.weapons.includes(w.id),text=!owned?`KAUFEN · ◆ ${w.cost}`:equipped?'ABLEGEN':'AUSRÜSTEN';
-      grid.append(createShopCard(w.icon,w.name,w.desc,`${equipped?'AUSGERÜSTET · ':''}MAX. 3 WAFFEN`,text,!owned&&!adminMode&&save.coins<w.cost,()=>{if(!owned){if(save.coins<w.cost)return;save.coins-=w.cost;save.ownedWeapons.push(w.id);}else if(equipped){if(save.weapons.length===1){toast('MINDESTENS EINE WAFFE');return;}save.weapons=save.weapons.filter(id=>id!==w.id);}else{if(save.weapons.length>=3){toast('MAXIMAL 3 WAFFEN');return;}save.weapons.push(w.id);}persist();renderShop();renderMenu();},w.color));}
+      cards.push(createShopCard(w.icon,w.name,w.desc,`${equipped?'AUSGERÜSTET · ':''}MAX. 3 WAFFEN`,text,!owned&&!adminMode&&save.coins<w.cost,()=>{if(!owned){if(save.coins<w.cost)return;save.coins-=w.cost;save.ownedWeapons.push(w.id);}else if(equipped){if(save.weapons.length===1){toast('MINDESTENS EINE WAFFE');return;}save.weapons=save.weapons.filter(id=>id!==w.id);}else{if(save.weapons.length>=3){toast('MAXIMAL 3 WAFFEN');return;}save.weapons.push(w.id);}persist();renderShop();renderMenu();},w.color));}
     else if(state.shopTab==='perks')for(const p of C.PERKS){const owned=save.ownedPerks.includes(p.id),equipped=save.perks.includes(p.id),text=!owned?`KAUFEN · ◆ ${p.cost}`:equipped?'ABLEGEN':'AUSRÜSTEN';
-      grid.append(createShopCard(p.icon,p.name,p.desc,`${equipped?'AKTIV · ':''}MAX. 2 PERKS`,text,!owned&&!adminMode&&save.coins<p.cost,()=>{if(!owned){if(save.coins<p.cost)return;save.coins-=p.cost;save.ownedPerks.push(p.id);}else if(equipped)save.perks=save.perks.filter(id=>id!==p.id);else{if(save.perks.length>=2){toast('MAXIMAL 2 PERKS');return;}save.perks.push(p.id);}persist();renderShop();renderMenu();}));}
+      cards.push(createShopCard(p.icon,p.name,p.desc,`${equipped?'AKTIV · ':''}MAX. 2 PERKS`,text,!owned&&!adminMode&&save.coins<p.cost,()=>{if(!owned){if(save.coins<p.cost)return;save.coins-=p.cost;save.ownedPerks.push(p.id);}else if(equipped)save.perks=save.perks.filter(id=>id!==p.id);else{if(save.perks.length>=2){toast('MAXIMAL 2 PERKS');return;}save.perks.push(p.id);}persist();renderShop();renderMenu();}));}
     else for(const skin of C.SKINS){const owned=save.ownedSkins.includes(skin.id),equipped=save.skin===skin.id,text=!owned?`KAUFEN · ◆ ${skin.cost}`:equipped?'AUSGERÜSTET':'AUSRÜSTEN';
-      grid.append(createShopCard('✦',skin.name,`Eigene Attacke: ${skin.attack}. Individuelle Farben und Animationen.`,equipped?'AKTIV':'HELDEN-SKIN',text,equipped||!owned&&!adminMode&&save.coins<skin.cost,()=>{if(!owned){if(save.coins<skin.cost)return;save.coins-=skin.cost;save.ownedSkins.push(skin.id);}save.skin=skin.id;persist();renderShop();renderMenu();},skin.accent));}
+      cards.push(createShopCard('✦',skin.name,`Spezialattacke: ${skin.attack}`,equipped?'AKTIV':'HELDEN-SKIN',text,equipped||!owned&&!adminMode&&save.coins<skin.cost,()=>{if(!owned){if(save.coins<skin.cost)return;save.coins-=skin.cost;save.ownedSkins.push(skin.id);}save.skin=skin.id;persist();renderShop();renderMenu();},skin.accent));}
+    const pageCount=Math.max(1,Math.ceil(cards.length/SHOP_PAGE_SIZE));
+    shopPage=clamp(shopPage,0,pageCount-1);
+    updatePager('shop',shopPage,pageCount);
+    for(const card of cards.slice(shopPage*SHOP_PAGE_SIZE,(shopPage+1)*SHOP_PAGE_SIZE))grid.append(card);
   }
-  function openShop(fromPause=false){if(fromPause){state.mode='paused';state.panelReturn='pauseScreen';}else{state.mode='menu';state.panelReturn='menu';}renderShop();showScreen('shopScreen');}
+  function openShop(fromPause=false){shopPage=0;if(fromPause){state.mode='paused';state.panelReturn='pauseScreen';}else{state.mode='menu';state.panelReturn='menu';}renderShop();showScreen('shopScreen');}
   function keyLabel(key){return key===' '?'LEERTASTE':key.startsWith('arrow')?key.replace('arrow','PFEIL ').toUpperCase():key.toUpperCase();}
   function applySettings(){const s=save.settings;const app=$('app');app.style.setProperty('--joy-left',`${s.joyX}%`);app.style.setProperty('--joy-bottom',`${s.joyY}%`);app.style.setProperty('--fire-right',`${s.fireX}%`);app.style.setProperty('--fire-bottom',`${s.fireY}%`);app.classList.toggle('motion-off',!s.menuMotion);}
   const sliderDefs={
@@ -862,7 +885,11 @@
   let armedBinding=null;
   function renderSettings(){
     const grid=$('settingsGrid');grid.innerHTML='';armedBinding=null;
-    document.querySelectorAll('#settingsTabs button').forEach(b=>{const selected=b.dataset.settingsTab===state.settingsTab;b.classList.toggle('selected',selected);b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;});
+    const backup=state.settingsTab==='backup';
+    grid.classList.toggle('hidden',backup);
+    $('backupPanel').classList.toggle('hidden',!backup);
+    document.querySelectorAll('#settingsTabs button').forEach(b=>{const selected=b.dataset.settingsTab===state.settingsTab;b.classList.toggle('selected',selected);b.setAttribute('aria-selected',String(selected));b.tabIndex=0;});
+    if(backup)return;
     const card=document.createElement('div');card.className='settings-card';
     const headings={sound:'TON & MUSIK',graphics:'GRAFIK',mobile:'HANDY-STEUERUNG',keyboard:'PC-STEUERUNG'};
     const descriptions={sound:'Stelle Musik und Spielgeräusche getrennt ein.',graphics:'Reduziere Partikel und Kamerabewegung nach deinem Geschmack.',mobile:'Verschiebe Joystick und Feuerknopf über ihre Abstände zum Rand.',keyboard:'Tippe eine Taste an und drücke die neue Taste.'};
@@ -883,7 +910,13 @@
     $('adminStatus').textContent=adminMode?'Admin-Profil aktiv. Die Regler gelten nur für dieses Profil.':'Spieler-Profil aktiv. Die Regler wirken erst nach Aktivierung des Admin-Profils.';
   }
   function openAdminPanel(){state.mode='menu';state.panelReturn='menu';renderAdminPanel();showScreen('adminScreen');}
-  function openSettings(fromPause=false){state.mode=fromPause?'paused':'menu';state.panelReturn=fromPause?'pauseScreen':'menu';$('settingsActions').classList.toggle('hidden',fromPause);$('backupPanel').classList.toggle('hidden',fromPause);renderSettings();showScreen('settingsScreen');}
+  function openSettings(fromPause=false){
+    state.mode=fromPause?'paused':'menu';state.panelReturn=fromPause?'pauseScreen':'menu';
+    $('settingsActions').classList.toggle('hidden',fromPause);
+    $('settingsBackupTab').classList.toggle('hidden',fromPause);
+    if(fromPause&&state.settingsTab==='backup')state.settingsTab='sound';
+    renderSettings();showScreen('settingsScreen');
+  }
   let pendingBackup=null;
   const backupBeforeImportKey='stickman-siege-before-import';
   function backupStatus(message){$('saveStatus').textContent=message;}
@@ -1017,6 +1050,10 @@
   function backFromPanel(){armedBinding=null;if(state.panelReturn==='pauseScreen'){state.mode='paused';showScreen('pauseScreen');}else openMenu();}
   $('endlessBtn').onclick=()=>startEndless();
   $('raceBtn').onclick=openRaceBoard;$('raceBack').onclick=openMenu;$('raceStart').onclick=()=>startEndless();
+  $('racePrev').onclick=()=>{racePage--;renderRaceBoard();};
+  $('raceNext').onclick=()=>{racePage++;renderRaceBoard();};
+  $('shopPrev').onclick=()=>{shopPage--;renderShop();};
+  $('shopNext').onclick=()=>{shopPage++;renderShop();};
   $('raceShare').onclick=shareGhost;$('raceImport').onclick=()=>$('raceFile').click();
   $('raceFile').onchange=e=>{
     const file=e.target.files?.[0];
@@ -1038,7 +1075,7 @@
   for(const [id,key] of [['adminInvincible','invincible'],['adminOneHit','oneHit']])$(id).onchange=e=>{adminOptions[key]=e.target.checked;persistAdminOptions();renderAdminPanel();};
   for(const [id,key] of [['adminEnemySpeed','enemySpeed'],['adminSpawnRate','spawnRate']])$(id).oninput=e=>{adminOptions[key]=Number(e.target.value);$(`${id}Value`).textContent=`${adminOptions[key]}%`;persistAdminOptions();};
   document.querySelectorAll('[data-back="menu"]').forEach(b=>b.onclick=backFromPanel);
-  document.querySelectorAll('#shopTabs button').forEach(b=>b.onclick=()=>{state.shopTab=b.dataset.tab;renderShop();});
+  document.querySelectorAll('#shopTabs button').forEach(b=>b.onclick=()=>{state.shopTab=b.dataset.tab;shopPage=0;renderShop();});
   document.querySelectorAll('#settingsTabs button').forEach(b=>b.onclick=()=>{state.settingsTab=b.dataset.settingsTab;renderSettings();});
   $('saveExportBtn').onclick=exportSave;$('saveImportBtn').onclick=()=>$('saveFileInput').click();$('saveFileInput').onchange=e=>{selectBackup(e.target.files?.[0]);e.target.value='';};$('saveRestoreBtn').onclick=restoreBackup;$('saveUndoBtn').onclick=undoBackup;refreshUndo();
   $('tutorialAgainBtn').onclick=()=>startTutorial(false);$('tutorialUpgradeBtn').onclick=()=>{if(state.mode!=='tutorial'||state.tutorialStep!==5)return;player.trainingBonus=true;state.tutorial.upgraded=true;flashEffect('ring',player.x,player.y,'#a4ffdf',.6,{r:90});sfx('power');toast('PROBE-UPGRADE: +12 SCHADEN');};$('tutorialNext').onclick=()=>{if(state.mode!=='tutorialComplete')return;if(state.tutorialStartsGame)startLevel(Math.min(save.unlocked,C.MAX_LEVEL));else openMenu();};$('tutorialSkip').onclick=skipTutorial;

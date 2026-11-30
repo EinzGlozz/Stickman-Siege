@@ -1,10 +1,9 @@
-# Stickman Siege v15
+# Stickman Siege v16
 
-## Wochenliste, Geister und Wellenwahl
+## Menüs und Munitionsanzeige
 
-- Lokale Wochenbestenliste für den Nachtgarten. Läufe lassen sich als Geisterdatei teilen und nachspielen.
-- Zwischen Wellen kannst du Standard, XP-Rausch oder Schwarm wählen.
-- Kill-Serien geben steigende Töne und zusätzliche Treffereffekte.
+- Die Munitionsanzeige nutzt fünf Segmente und einen Nachladestreifen ohne zusätzlichen Text, auch im Admin-Profil.
+- Shop und Bestenliste lassen sich blättern. Die Spielstandsicherung hat einen eigenen Reiter.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 
