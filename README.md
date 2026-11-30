@@ -1,9 +1,9 @@
-# Stickman Siege v23
+# Stickman Siege v24
 
-## Safari-Zoomschutz
+## Kompaktes Tutorial
 
-- Das laufende Spiel und das Tutorial blockieren unbeabsichtigte Safari-Zoomgesten.
-- Der Browser-Zoom bleibt in den Menüs verfügbar.
+- Eine schmale Hinweisleiste unten zeigt Schritt, kurze Anweisung und nötigen Fortschritt.
+- Mehr Platz zwischen Joystick und Feuerknopf. Die großen Einblendungen beim Schrittwechsel entfallen.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 

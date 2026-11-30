@@ -1483,24 +1483,28 @@
     }catch(error){backupStatus(error.message||'Der vorherige Stand konnte nicht zurückgeholt werden.');}
   }
   const tutorialSteps=[
-    {icon:'➤',title:'BEWEGEN',body:'Handy: linker Stick. PC: WASD oder Pfeiltasten. Gehe ein Stück über das Trainingsfeld.',goal:'Lege 110 Schritte zurück'},
-    {icon:'◎',title:'SCHIESSEN',body:'Halte FEUER oder die Leertaste. Dein Magazin hat 5 Salven und lädt leer automatisch nach. Besiege die Zielpuppe.',goal:'Zielpuppe besiegen'},
-    {icon:'◆',title:'BEUTE SAMMELN',body:'Monster lassen Münzen und XP fallen. Berühre beide Symbole. Die Trainingsbeute wird nicht deinem Konto gutgeschrieben.',goal:'Münze und XP einsammeln'},
-    {icon:'▦',title:'DECKUNG NUTZEN',body:'Eine Wand stoppt Geschosse. Laufe zum leuchtenden Ring hinter der Wand und bleibe dort kurz stehen.',goal:'1 Sekunde in Deckung bleiben'},
-    {icon:'⚡',title:'POWERUP HOLEN',body:'Leuchtende Powerups helfen im Kampf. Sammle Dauerfeuer ein: 4 Sekunden bis zu 25 % kürzere Schusspausen. Dein 5er-Magazin bleibt begrenzt.',goal:'Powerup berühren'},
-    {icon:'✦',title:'UPGRADE TESTEN',body:'XP gibt später Upgrade-Punkte. Münzen kaufen Waffen, Perks und Skins im Shop. Aktiviere hier ein kostenloses Probe-Upgrade.',goal:'Probe-Upgrade aktivieren'},
-    {icon:'✛',title:'BOSS BESIEGEN',body:'Jeder Kartenboss hat eigene Angriffe und eine Superattacke. Weiche den markierten Flächen aus und besiege den Übungswächter.',goal:'Übungswächter besiegen'}
+    {title:'Bewegen',body:'Linker Stick oder WASD / Pfeiltasten.',goal:'0 / 110 Schritte'},
+    {title:'Schießen',body:'Halte Feuer oder Leertaste. Triff die Puppe. Nach 5 Salven wird nachgeladen.'},
+    {title:'Beute sammeln',body:'Sammle Münze und XP ein.',goal:'Münze ○ · XP ○'},
+    {title:'Deckung nutzen',body:'Bleib im Ring hinter der Wand.',goal:'Deckung: 0,0 / 1,0 s'},
+    {title:'Powerup holen',body:'Sammle den Blitz für 4 Sekunden schnelleres Feuer.'},
+    {title:'Upgrade testen',body:''},
+    {title:'Boss besiegen',body:'Weiche den Warnflächen aus und besiege den Übungswächter.'}
   ];
   function showTutorialStep(){
-    const done=state.mode==='tutorialComplete',s=tutorialSteps[Math.min(state.tutorialStep,6)];
-    $('tutorialScreen').classList.toggle('completed',done);$('tutorialCount').textContent=done?'GESCHAFFT':`${state.tutorialStep+1} / 7`;
-    $('tutorialIcon').textContent=done?'★':s.icon;$('tutorialTitle').textContent=done?'TUTORIAL GESCHAFFT':s.title;
-    $('tutorialBody').textContent=done?(state.tutorial.awarded?`Du erhältst einmalig ${state.tutorial.awarded} Münzen. Sie sind bereits deinem normalen Profil gutgeschrieben.`:'Du kennst jetzt alle Grundlagen. Den einmaligen Münzbonus hast du bereits erhalten.'):s.body;
-    $('tutorialGoal').textContent=done?'Alle 7 Aufgaben abgeschlossen':s.goal;
-    $('tutorialProgress').innerHTML=tutorialSteps.map((_,i)=>`<i class="${done||i<=state.tutorialStep?'active':''}"></i>`).join('');
+    const done=state.mode==='tutorialComplete',step=tutorialSteps[state.tutorialStep];
+    $('tutorialScreen').classList.toggle('completed',done);
+    $('tutorialCount').textContent=`${state.tutorialStep+1} / 7`;
+    $('tutorialTitle').textContent=done?'Tutorial geschafft':step.title;
+    $('tutorialBody').textContent=done?(state.tutorial.awarded
+      ? `+${state.tutorial.awarded} Münzen für deinen Spielstand.`
+      : 'Du hast alle 7 Aufgaben abgeschlossen.'):step.body;
+    $('tutorialGoal').textContent=done?'':(step.goal||'');
     $('tutorialUpgradeBtn').classList.toggle('hidden',done||state.tutorialStep!==5);
-    $('tutorialNext').classList.toggle('hidden',!done);$('tutorialNext').innerHTML=state.tutorialStartsGame?'LEVEL STARTEN <span>↗</span>':'ZUM MENÜ <span>↗</span>';
-    $('tutorialSkip').classList.toggle('hidden',done);updateHud();
+    $('tutorialNext').classList.toggle('hidden',!done);
+    $('tutorialNext').textContent=state.tutorialStartsGame?'Level starten':'Zum Menü';
+    $('tutorialSkip').classList.toggle('hidden',done);
+    updateHud();
   }
   function tutorialEnemy(type,x,y,hp,extra={}){
     const d=enemyDefs[type];const e={id:nextEnemyId++,x,y,type,r:d.r,hp,maxHp:hp,speed:d.speed,damage:d.damage,coin:0,xp:0,angle:0,phase:0,walk:0,attackCd:.5,attackAnim:0,hit:0,slow:0,superCd:type==='boss'?0:0,charge:null,...extra};enemies.push(e);return e;
@@ -1512,7 +1516,7 @@
     if(step===4){world.obstacles=world.obstacles.filter(o=>o!==t.coverWall);enemies=enemies.filter(e=>e.id!==t.guardId);enemyBullets=[];t.power=false;const x=clamp(player.x+150,60,2140),y=player.y;pickups.push({kind:'power',power:'rapid',x,y,r:16,life:9999,t:0,training:true});}
     if(step===5)t.upgraded=false;
     if(step===6){state.wave=3;state.info.boss=true;t.bossDown=false;const x=clamp(player.x+270,70,2130),y=player.y;const boss=tutorialEnemy('boss',x,y,260,{speed:38,damage:0,attackCd:.2,superCd:0});flashEffect('ring',boss.x,boss.y,'#8df3e4',.8,{r:90});}
-    showTutorialStep();toast(`AUFGABE ${step+1}: ${tutorialSteps[step].title}`,1.4);
+    showTutorialStep();
   }
   function updateTutorial(dt,moved){
     const t=state.tutorial;if(!t)return;
@@ -1534,7 +1538,7 @@
     state.hpDisplay=maxHp;state.hpTrail=maxHp;state.mode='tutorial';input.fire=false;input.keys.clear();cameraToPlayer(1);activateAudio();showScreen('tutorialScreen');showTutorialStep();
   }
   function completeInteractiveTutorial(){
-    state.tutorial.awarded=C.completeTutorial(save,adminMode);persist();state.mode='tutorialComplete';input.fire=false;renderMenu();showScreen('tutorialScreen');showTutorialStep();sfx('power');toast(state.tutorial.awarded?`+${state.tutorial.awarded} MÜNZEN · EINMALIG`:'TUTORIAL GESCHAFFT',2.8);
+    state.tutorial.awarded=C.completeTutorial(save,adminMode);persist();state.mode='tutorialComplete';input.fire=false;renderMenu();showScreen('tutorialScreen');showTutorialStep();sfx('power');
   }
   function skipTutorial(){if(state.mode!=='tutorial')return;if(!adminMode){save.tutorialSkipped=true;persist();}if(state.tutorialStartsGame)startLevel(Math.min(save.unlocked,C.MAX_LEVEL));else openMenu();}
   const updatesPages=[...document.querySelectorAll('#updatesScreen [data-patch]')];
@@ -1626,7 +1630,7 @@
   document.querySelectorAll('#shopTabs button').forEach(b=>b.onclick=()=>{state.shopTab=b.dataset.tab;shopPage=0;renderShop();});
   document.querySelectorAll('#settingsTabs button').forEach(b=>b.onclick=()=>{state.settingsTab=b.dataset.settingsTab;renderSettings();});
   $('saveExportBtn').onclick=exportSave;$('saveImportBtn').onclick=()=>$('saveFileInput').click();$('saveFileInput').onchange=e=>{selectBackup(e.target.files?.[0]);e.target.value='';};$('saveRestoreBtn').onclick=restoreBackup;$('saveUndoBtn').onclick=undoBackup;refreshUndo();
-  $('tutorialAgainBtn').onclick=()=>startTutorial(false);$('tutorialUpgradeBtn').onclick=()=>{if(state.mode!=='tutorial'||state.tutorialStep!==5)return;player.trainingBonus=true;state.tutorial.upgraded=true;flashEffect('ring',player.x,player.y,'#a4ffdf',.6,{r:90});sfx('power');toast('PROBE-UPGRADE: +12 SCHADEN');};$('tutorialNext').onclick=()=>{if(state.mode!=='tutorialComplete')return;if(state.tutorialStartsGame)startLevel(Math.min(save.unlocked,C.MAX_LEVEL));else openMenu();};$('tutorialSkip').onclick=skipTutorial;
+  $('tutorialAgainBtn').onclick=()=>startTutorial(false);$('tutorialUpgradeBtn').onclick=()=>{if(state.mode!=='tutorial'||state.tutorialStep!==5)return;player.trainingBonus=true;state.tutorial.upgraded=true;flashEffect('ring',player.x,player.y,'#a4ffdf',.6,{r:90});sfx('power');};$('tutorialNext').onclick=()=>{if(state.mode!=='tutorialComplete')return;if(state.tutorialStartsGame)startLevel(Math.min(save.unlocked,C.MAX_LEVEL));else openMenu();};$('tutorialSkip').onclick=skipTutorial;
   $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>endlessRun?startEndless(raceRun?.ghost):startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=openMenu;
   $('resultShop').onclick=()=>openShop(false);$('resultMenu').onclick=openMenu;
   function keyOf(e){return e.key.toLowerCase();}

@@ -16,14 +16,35 @@
 .health-wrap.critical #hpFill{background:linear-gradient(90deg,#d95654,#ff9872);box-shadow:0 0 15px #ff7869}
 @media(max-width:720px){.health-wrap{width:138px}.health-track{height:10px}}
 
-/* Interactive training map: compact guidance while movement and fire stay available. */
+/* The tutorial stays between the controls at the bottom of the arena. */
 .tutorial-screen{z-index:5;pointer-events:none}
-.tutorial-card{position:absolute;top:110px;left:max(16px,env(safe-area-inset-left));width:min(320px,39vw);padding:15px 17px 13px;background:#0b2232ec;border:1px solid #62cfc7;box-shadow:0 10px 32px #0008,0 0 22px #5de9d421;pointer-events:none;backdrop-filter:blur(6px)}
-.tutorial-card-top{display:flex;align-items:center;gap:10px}.tutorial-card-top .eyebrow{display:flex;justify-content:space-between;flex:1;font-size:9px;letter-spacing:.12em;color:#83e8df}.tutorial-card-top b{color:#fff}.tutorial-icon{display:grid;place-items:center;width:27px;height:27px;flex:none;border:1px solid #77e9df;background:#1b5158;color:#c1fff8;font-size:17px}
-.tutorial-card h2{font-size:26px;line-height:1;margin:9px 0 5px;color:#ebfffa;letter-spacing:.02em}.tutorial-card p{color:#c4dbe0;font-size:11px;line-height:1.4;margin:0}.tutorial-goal{color:#8cf6e9;font-size:11px;font-weight:900;letter-spacing:.05em;margin-top:9px}.tutorial-goal:before{content:'◎ ';color:#ffd48a}.tutorial-progress{display:flex;gap:4px;justify-content:flex-start;margin:9px 0 0}.tutorial-progress i{width:28px;max-width:calc((100% - 24px)/7);height:4px;background:#42616a}.tutorial-progress i.active{background:#6cf0e6}.tutorial-action,.tutorial-skip{pointer-events:auto}.tutorial-action{width:100%;min-height:36px;margin-top:9px;border:0;background:#60e7de;color:#0a2530;font-size:10px;font-weight:900;letter-spacing:.08em}.tutorial-skip{display:block;margin-top:8px;padding:4px 0;border:0;background:transparent;color:#a9c9d0;font-size:9px;font-weight:800;letter-spacing:.08em}.tutorial-skip:hover{color:#fff}
-.tutorial-screen.completed{background:#020b16bc;backdrop-filter:blur(4px);pointer-events:auto}.tutorial-screen.completed .tutorial-card{top:50%;left:50%;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 36px));padding:24px;pointer-events:auto;border-color:#ffd382}.tutorial-screen.completed .tutorial-card h2{font-size:39px;color:#ffe2a4}.tutorial-screen.completed .tutorial-card p{font-size:13px}.tutorial-screen.completed .tutorial-goal{color:#ffe0a0}
-@media(max-width:960px) and (max-height:590px){.tutorial-card{top:98px;width:min(300px,37vw);padding:10px 12px}.tutorial-card h2{font-size:22px;margin:6px 0 3px}.tutorial-card p{font-size:10px;line-height:1.3}.tutorial-goal{margin-top:6px;font-size:10px}.tutorial-progress{margin-top:6px}.tutorial-skip{margin-top:5px}}
-@media(max-width:720px){.tutorial-card{top:101px;width:min(265px,40vw)}}
+.tutorial-card{
+  --tutorial-gutter:max(calc(8vw + var(--control-size) + 10px),calc(max(env(safe-area-inset-left),env(safe-area-inset-right)) + var(--control-size) + 18px));
+  position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  width:min(342px,calc(100% - 2 * var(--tutorial-gutter)));padding:6px 8px 6px 10px;
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:3px 6px;
+  background:#0b2232f2;border:1px solid #477e88;border-radius:8px;box-shadow:0 5px 16px #0005;
+}
+.tutorial-heading{display:flex;align-items:baseline;gap:6px}
+.tutorial-heading span{
+  flex:none;color:#9ff0e4;font:800 .6875rem/1.2 system-ui,sans-serif;
+  padding:2px 4px;border:1px solid #407481;border-radius:4px;font-variant-numeric:tabular-nums;
+}
+.tutorial-card h2{margin:0;color:#ecfbf7;font:850 .875rem/1.15 system-ui,sans-serif;text-transform:uppercase}
+.tutorial-card p,.tutorial-goal{margin:3px 0 0;color:#d5e5ec;font:.75rem/1.25 system-ui,sans-serif}
+.tutorial-goal{color:#9ce8d9;font-weight:750;font-variant-numeric:tabular-nums}
+.tutorial-card p:empty,.tutorial-goal:empty{display:none}
+.tutorial-action,.tutorial-skip{pointer-events:auto;min-height:44px}
+.tutorial-skip{background:transparent;color:#c1dce6;border:0;border-left:1px solid #375869;font-size:1.25rem}
+.tutorial-skip:hover{color:#fff;background:#1a4051}
+.tutorial-action{grid-column:1/-1;border:0;border-radius:4px;background:#60e7de;color:#0a2530;font-size:.75rem;font-weight:800}
+#tutorialUpgradeBtn{width:100%;margin-top:4px}
+.tutorial-screen.completed{background:#020b16bc;backdrop-filter:blur(4px);pointer-events:auto}
+.tutorial-screen.completed .tutorial-card{
+  top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(342px,calc(100% - 32px));
+  grid-template-columns:minmax(0,1fr);padding:13px;gap:8px;border-color:#ffd382;pointer-events:auto;
+}
+.tutorial-screen.completed h2{color:#ffe2a4}
 
 /* Version 3: maps, progression, powerups and configurable controls */
 .menu-actions{grid-template-columns:repeat(2,minmax(0,190px))}
@@ -82,9 +103,6 @@
 .tutorial-symbol{width:90px;height:90px;margin:25px auto 18px;display:grid;place-items:center;border:2px solid #6cece4;border-radius:50%;background:#1b4d57;color:#b6fff6;font-size:46px;box-shadow:0 0 35px #55e7df37;animation:tutorial-pulse 2s ease-in-out infinite}
 .tutorial-modal h2{font-size:clamp(45px,7vw,72px);margin:15px 0 20px}
 .tutorial-modal p{font-size:14px;line-height:1.6;color:#b7d1d8;min-height:90px}
-.tutorial-progress{display:flex;gap:6px;justify-content:center;margin:22px 0}
-.tutorial-progress i{width:28px;height:5px;background:#42616a}
-.tutorial-progress i.active{background:#6cf0e6}
 .tutorial-modal .primary-button{width:100%}
 @keyframes tutorial-pulse{50%{transform:scale(1.07);box-shadow:0 0 48px #55e7df72}}
 .joystick{left:max(var(--joy-left,6%),env(safe-area-inset-left));bottom:max(var(--joy-bottom,7%),env(safe-area-inset-bottom))}
@@ -95,7 +113,7 @@
 @media(max-height:590px){.screen-content{min-height:480px}.hero{margin:auto 0 15px}.hero p{margin-top:10px}.menu-footer{margin-top:14px}.joystick{width:98px;height:98px}.joystick-knob{top:28px;left:28px;width:42px;height:42px}.fire-button{width:90px;height:90px}.hud-bottom{top:54px}}
 @media(max-width:960px) and (max-height:590px){.mobile-controls:not(.hidden){display:block!important}.hud-bottom{position:absolute;top:56px;left:8px;right:8px;align-items:flex-start}.boss-hud{margin-left:auto;align-self:auto}.health-wrap{width:145px}.hud-level strong{font-size:17px}.hud-top{gap:7px}}
 @media(min-width:721px) and (max-width:960px) and (max-height:590px){.hud-bottom{top:14px;left:315px;right:60px}}
-@media(max-height:450px){.modal{padding:18px 22px;max-height:calc(100dvh - 18px)}.modal h2{font-size:47px;margin:5px 0 12px}.result-modal p{margin:6px 0;font-size:12px}.result-stats{margin:12px 0;gap:7px}.result-stats div{padding:8px}.result-stats strong{font-size:22px}.modal .primary-button,.modal .secondary-button{min-height:40px;margin-top:6px}.modal .text-button{margin:10px auto 0}.tutorial-symbol{width:52px;height:52px;margin:4px auto;font-size:27px}.tutorial-modal p{min-height:0;font-size:12px;line-height:1.35}.tutorial-progress{margin:8px 0}}
+@media(max-height:450px){.modal{padding:18px 22px;max-height:calc(100dvh - 18px)}.modal h2{font-size:47px;margin:5px 0 12px}.result-modal p{margin:6px 0;font-size:12px}.result-stats{margin:12px 0;gap:7px}.result-stats div{padding:8px}.result-stats strong{font-size:22px}.modal .primary-button,.modal .secondary-button{min-height:40px;margin-top:6px}.modal .text-button{margin:10px auto 0}.tutorial-symbol{width:52px;height:52px;margin:4px auto;font-size:27px}.tutorial-modal p{min-height:0;font-size:12px;line-height:1.35}}
 
 /* Calm menu idle motion and four focused settings tabs. */
 .menu-figure canvas{transform-origin:50% 75%;animation:menu-breathe 4.6s ease-in-out infinite}
@@ -146,9 +164,6 @@
   .hud-bottom{position:absolute;top:8px;left:316px;right:50px;bottom:auto;display:block}
   .hud-resources{display:flex;flex-wrap:nowrap;gap:5px}.coin-pill,.xp-pill{min-height:32px;padding:5px 7px;font-size:10px}.xp-track{width:40px}
   .boss-hud{position:absolute;top:58px;right:0;min-width:160px;max-width:45vw}.buff-bar{position:absolute;top:58px;left:0;max-width:42vw;margin:0}
-  .tutorial-card{top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(450px,calc(100vw - 300px));max-height:calc(100dvh - 82px);padding:9px 12px;overflow:auto}
-  .tutorial-card h2{font-size:21px;margin:5px 0 3px}.tutorial-card p{font-size:11px;line-height:1.35}.tutorial-goal{font-size:10px;margin-top:5px}.tutorial-progress{justify-content:flex-start;margin:6px 0 0}.tutorial-skip{margin-top:5px}
-  .tutorial-screen.completed .tutorial-card{top:50%;bottom:auto;left:50%;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 36px))}
 }
 
 
@@ -156,7 +171,6 @@
   .menu-screen .screen-content{grid-template-columns:minmax(0,1fr) minmax(225px,.9fr);column-gap:10px}.menu-screen .hero h1{font-size:clamp(44px,8.7vw,58px)}
   .hud-level{width:118px;min-width:118px;max-width:118px}.hud-level strong{font-size:12px}.hud-level #hudLevel,.hud-level #hudWave{font-size:8px}
   .health-wrap{width:115px;min-width:115px}.health-title span:first-child{font-size:0}.health-title .health-heart{font-size:14px}.health-title span:last-child{font-size:9px;white-space:nowrap}.hud-bottom{left:251px;right:45px}.xp-track{display:none}
-  .tutorial-card{width:calc(100vw - 270px)}
 }
 
 /* Soft moving light in menus; button highlights stay visible on touch screens. */
@@ -193,7 +207,7 @@
 #game{position:absolute;inset:0;width:100%;height:100%}
 @media(orientation:landscape){
   #app.playfield-active{touch-action:none;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
-  .playfield-active .tutorial-card{touch-action:pan-y;overscroll-behavior:contain}
+  .playfield-active .tutorial-card{touch-action:manipulation}
   .playfield-active .tutorial-card button,.playfield-active #pauseBtn{touch-action:manipulation}
 }
 
