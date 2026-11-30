@@ -1,7 +1,8 @@
-## Kompakte Patch Notes
+## Wochenliste, Geister und Wellenwahl
 
-- Kurze Stichpunkte und kleine Illustrationen für Magazin, Schussbalance und Nachtgarten.
-- Die kompakte Übersicht ist über Updates im Startmenü jederzeit erreichbar.
+- Lokale Wochenbestenliste für den Nachtgarten. Läufe lassen sich als Geisterdatei teilen und nachspielen.
+- Zwischen Wellen kannst du Standard, XP-Rausch oder Schwarm wählen.
+- Kill-Serien geben steigende Töne und zusätzliche Treffereffekte.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 

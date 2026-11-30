@@ -18,7 +18,7 @@
   const MAX_LEVEL = MAPS.length * LEVELS_PER_MAP;
   const TUTORIAL_REWARD = 300;
   const COMBAT={magazineSize:5,reloadSeconds:1.8,normalIntervalScale:1.5,minNormalInterval:.24,rapidIntervalMultiplier:.75,minRapidInterval:.20,rapidDuration:4};
-  const UPDATE_ID='2026-11-29-five-shot-magazine';
+  const UPDATE_ID='2026-11-30-night-garden-races';
   function freshMagazine(){return{ammo:COMBAT.magazineSize,reloadTimer:0};}
   const ENDLESS_MAP={id:'garden',name:'NACHTGARTEN',subtitle:'Glasruinen unter ewiger Nacht',ground:'#102d2b',tile:'#1c423b',line:'#397d7945',accent:'#d6b879',cover:'#31594b',edge:'#91bbaa',boss:'GLASWURZEL'};
   const ENDLESS={bossEvery:5,maxActiveEnemies:18,startCoins:0,startHp:100,enemyUnlocks:{zombie:1,skeleton:2,ghoul:3,wraith:6,golem:8,demon:11},
@@ -30,6 +30,69 @@
   function endlessInfo(wave){const w=Number.isFinite(Number(wave))?Math.max(1,Math.floor(Number(wave))):1;return{global:1,mapIndex:0,local:w,map:ENDLESS_MAP,boss:w%ENDLESS.bossEvery===0};}
   function createEndlessSave(settings){const s=defaultSave();s.settings=settings;s.coins=ENDLESS.startCoins;s.tutorialDone=true;return s;}
   function sanitizeEndlessRecord(raw){const s=raw&&typeof raw==='object'?raw:{};return{wave:finiteInt(s.wave,0,0,1000000000),seconds:finiteInt(s.seconds,0,0,1000000000),kills:finiteInt(s.kills,0,0,1000000000)};}
+
+  const WAVE_MODIFIERS = {
+    standard: {name:'Standard', detail:'Unveränderte Welle', extra:0, speed:1, xp:1, coins:1},
+    surge: {name:'XP-Rausch', detail:'Doppelte XP · Gegner +18 % Tempo', extra:0, speed:1.18, xp:2, coins:1},
+    swarm: {name:'Schwarm', detail:'2 Extra-Gegner · +20 % Münzen je Gegner', extra:2, speed:1, xp:1, coins:1.2}
+  };
+  function waveModifier(wave, choice) {
+    return wave > 1 && wave % ENDLESS.bossEvery !== 0 && Object.hasOwn(WAVE_MODIFIERS, choice)
+      ? WAVE_MODIFIERS[choice] : WAVE_MODIFIERS.standard;
+  }
+  const COMBO_WINDOW = 10;
+  function advanceCombo(combo, now) {
+    const count = now < combo.until ? combo.count + 1 : 1;
+    return {count, until:now + COMBO_WINDOW, milestone:count % 5 === 0 ? count : 0};
+  }
+
+  const RACE = {format:'stickman-siege-ghost', sampleSeconds:.5, maxSamples:3601, maxSplits:250, maxEntries:10, maxFileBytes:96000};
+  function raceWeek(now = Date.now()) {
+    const monday = new Date(now);
+    monday.setUTCHours(0,0,0,0);
+    monday.setUTCDate(monday.getUTCDate() - (monday.getUTCDay() + 6) % 7);
+    return monday.toISOString().slice(0,10);
+  }
+  function raceName(name) {
+    return typeof name === 'string'
+      ? name.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,20) || 'Gast'
+      : 'Gast';
+  }
+  function readGhost(data, week) {
+    const invalid = 'Ungültige Geisterdatei.';
+    if (!data || data.format !== RACE.format || data.version !== 1 ||
+        typeof data.id !== 'string' || !/^[a-z0-9-]{8,48}$/.test(data.id)) throw new Error(invalid);
+    if (data.week !== week) throw new Error('Dieser Lauf gehört zu einer anderen Woche.');
+    const {wave, ticks, splits, path} = data;
+    if (!Number.isSafeInteger(wave) || wave < 1 || wave > 1e9 ||
+        !Number.isSafeInteger(ticks) || ticks < 1 || ticks > 1e9 ||
+        !Array.isArray(splits) || splits.length !== Math.min(wave,RACE.maxSplits) ||
+        !splits.every((t,i)=>Number.isSafeInteger(t) && t > (splits[i-1] || 0) && t <= ticks) ||
+        (wave <= RACE.maxSplits && splits.at(-1) !== ticks) ||
+        !Array.isArray(path) || path.length < 2 || path.length % 2 ||
+        path.length > Math.min(RACE.maxSamples,1 + Math.floor(ticks / 5)) * 2 ||
+        !path.every(n=>Number.isInteger(n) && n >= 0 && n <= 2200)) throw new Error(invalid);
+    return {format:RACE.format,version:1,id:data.id,week,name:raceName(data.name),wave,ticks,splits:[...splits],path:[...path]};
+  }
+  function rankGhosts(entries) {
+    const unique = new Map();
+    const ordered = [...entries].sort((a,b)=>b.wave-a.wave || a.ticks-b.ticks || a.id.localeCompare(b.id));
+    for (const entry of ordered) {
+      if (!unique.has(entry.id)) unique.set(entry.id,entry);
+      if (unique.size === RACE.maxEntries) break;
+    }
+    return [...unique.values()];
+  }
+  function ghostPosition(path, seconds) {
+    const index = seconds / RACE.sampleSeconds;
+    const last = path.length / 2 - 1;
+    if (index < 0 || index >= last+1) return null;
+    const from = Math.floor(index), to = Math.min(last,from+1), blend = index-from;
+    return {
+      x:path[from*2] + (path[to*2]-path[from*2])*blend,
+      y:path[from*2+1] + (path[to*2+1]-path[from*2+1])*blend
+    };
+  }
 
   const UPGRADES = [
     {id:'damage',icon:'✷',name:'SCHADEN',desc:'Mehr Schaden pro Treffer.',base:90,max:10},
@@ -151,5 +214,5 @@
     if(!s||typeof s!=='object'||!Number.isFinite(s.coins)||!Number.isFinite(s.unlocked)||!s.upgrades||typeof s.upgrades!=='object'||!Array.isArray(s.ownedWeapons)||!Array.isArray(s.ownedSkins)||!s.settings||typeof s.settings!=='object')throw new Error('Die Sicherungsdatei ist unvollständig oder beschädigt.');
     return sanitizeSave(s);
   }
-  return {LEVELS_PER_MAP,MAPS,MAX_LEVEL,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SKINS,POWERUPS,BOSS_PATTERNS,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
+  return {LEVELS_PER_MAP,MAPS,MAX_LEVEL,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,WAVE_MODIFIERS,waveModifier,COMBO_WINDOW,advanceCombo,RACE,raceWeek,raceName,readGhost,rankGhosts,ghostPosition,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SKINS,POWERUPS,BOSS_PATTERNS,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
 });

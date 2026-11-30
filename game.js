@@ -3,7 +3,7 @@
   const C=window.SiegeCore, $=id=>document.getElementById(id);
   if(!C) throw new Error('SiegeCore fehlt');
   const canvas=$('game'),ctx=canvas.getContext('2d');
-  const screens=['menu','levelsScreen','shopScreen','settingsScreen','adminScreen','tutorialScreen','pauseScreen','resultScreen','updatesScreen'];
+  const screens=['menu','levelsScreen','shopScreen','settingsScreen','adminScreen','tutorialScreen','pauseScreen','resultScreen','updatesScreen','raceScreen'];
   let regular;
   try{regular=C.sanitizeSave(JSON.parse(localStorage.getItem('stickman-siege-v3')||localStorage.getItem('stickman-siege-v1')||'{}'));}
   catch{regular=C.defaultSave();}
@@ -14,13 +14,18 @@
   try{adminOptions=C.sanitizeAdminOptions(JSON.parse(localStorage.getItem('stickman-siege-admin-options')||'{}'));}
   catch{adminOptions=C.sanitizeAdminOptions({});}
   let save=adminMode?admin:regular;
-  let endlessRun=null,endlessPreviousAdmin=false;
+  let endlessRun=null,endlessPreviousAdmin=false,raceRun=null;
+  let nextModifier='standard',activeModifier=C.WAVE_MODIFIERS.standard,activeModifierId='standard';
+  let combo={count:0,until:0,milestone:0};
+  let comboBannerUntil=0;
+  const raceStorageKey='stickman-siege-weekly-races-v1';
+  let raceBoard={week:C.raceWeek(),own:null,rivals:[]};
   let endlessRecord;
   try{endlessRecord=C.sanitizeEndlessRecord(JSON.parse(localStorage.getItem('stickman-siege-endless-v1')||'{}'));}catch{endlessRecord=C.sanitizeEndlessRecord({});}
   function isBossWave(){return state.info.boss&&(!!endlessRun||state.wave===3);}
   function elapsedLabel(seconds){const n=Math.floor(seconds);return`${Math.floor(n/60)}:${String(n%60).padStart(2,'0')}`;}
   function recordEndless(){if(!endlessRun)return;const candidate={wave:state.completedWaves,seconds:Math.floor(state.time),kills:state.kills};if(candidate.wave>endlessRecord.wave||candidate.wave===endlessRecord.wave&&(candidate.seconds>endlessRecord.seconds||candidate.seconds===endlessRecord.seconds&&candidate.kills>endlessRecord.kills))endlessRecord=candidate;try{localStorage.setItem('stickman-siege-endless-v1',JSON.stringify(endlessRecord));}catch{toast('ENDLOSREKORD NICHT GESPEICHERT',3);}}
-  function leaveEndless(){if(!endlessRun)return;recordEndless();endlessRun=null;adminMode=endlessPreviousAdmin;save=adminMode?admin:regular;state.endlessBreak=false;state.toastTimer=0;$('toast').classList.add('hidden');}
+  function leaveEndless(){if(!endlessRun)return;recordEndless();endlessRun=null;raceRun=null;adminMode=endlessPreviousAdmin;save=adminMode?admin:regular;state.endlessBreak=false;state.toastTimer=0;$('toast').classList.add('hidden');}
   let storageAvailable=true,storageWarningShown=false;
   function updateStorageStatus(){
     $('profileText').textContent=adminMode?'ADMIN ∞':storageAvailable?'SPIELER · LOKAL':'SPIELER · UNGESICHERT';
@@ -54,11 +59,11 @@
   };
   const audio={ctx:null,limiter:null};
   function activateAudio(){try{if(!audio.ctx){audio.ctx=new (window.AudioContext||window.webkitAudioContext)();audio.limiter=audio.ctx.createDynamicsCompressor();audio.limiter.threshold.value=-20;audio.limiter.knee.value=22;audio.limiter.ratio.value=5;audio.limiter.attack.value=.008;audio.limiter.release.value=.18;audio.limiter.connect(audio.ctx.destination);}if(audio.ctx.state==='suspended')audio.ctx.resume();}catch{}}
-  function tone(freq,duration=.1,wave='sine',gain=.2,music=false){
+  function tone(freq,duration=.1,wave='sine',gain=.2,music=false,delay=0){
     const a=audio.ctx;if(!a||!freq)return;
     const volume=(save.settings.master/100)*(music?save.settings.music/100:save.settings.sfx/100);
     if(volume<=0)return;
-    const oscillator=a.createOscillator(),node=a.createGain(),now=a.currentTime;
+    const oscillator=a.createOscillator(),node=a.createGain(),now=a.currentTime+delay;
     oscillator.type=wave;oscillator.frequency.setValueAtTime(freq,now);
     const peak=Math.max(.0001,Math.min(.14,gain*volume));node.gain.setValueAtTime(.0001,now);node.gain.linearRampToValueAtTime(peak,now+.006);node.gain.exponentialRampToValueAtTime(.0001,now+duration);
     oscillator.connect(node);node.connect(audio.limiter||a.destination);oscillator.start(now);oscillator.stop(now+duration+.01);
@@ -90,7 +95,9 @@
   function overlap(a,b,pad=0){return a.x<b.x+b.w+pad&&a.x+a.w+pad>b.x&&a.y<b.y+b.h+pad&&a.y+a.h+pad>b.y;}
   function generateArena(){
     world.mapW=2200;world.mapH=2200;world.obstacles=[];world.decor=[];
-    const rng=makeRng((Date.now()^state.level*2654435761)>>>0),occupied=[],center=1100;
+    // A week's recordings share the same cover layout.
+    const seed=raceRun?Number(raceRun.week.replaceAll('-','')):Date.now()^state.level*2654435761;
+    const rng=makeRng(seed>>>0),occupied=[],center=1100;
     const between=(a,b)=>a+rng()*(b-a);
     function place(w,h,shape){
       for(let tries=0;tries<100;tries++){
@@ -170,7 +177,33 @@
   function burst(x,y,color,count=8,power=120){count=Math.round(count*save.settings.particles/100);for(let i=0;i<count;i++){const a=rand(0,Math.PI*2),v=rand(power*.25,power),life=rand(.25,.6);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life,max:life,r:rand(1.5,4),color});}}
   function flashEffect(kind,x,y,color,life=.35,extra={}){effects.push({kind,x,y,color,life,max:life,...extra});}
   function toast(message,duration=1.7){$('toast').textContent=message;$('toast').classList.remove('hidden');state.toastTimer=duration;}
-  function showScreen(id){if(id&&id!=='tutorialScreen')resetControls();state.screen=id;for(const s of screens)$(s).classList.toggle('hidden',s!==id);if(id)$(id).scrollTop=0;const active=state.mode==='playing'||state.mode==='tutorial';$('hud').classList.toggle('hidden',!active&&state.mode!=='paused'||!!id&&id!=='pauseScreen'&&id!=='tutorialScreen');$('mobileControls').classList.toggle('hidden',!active||!!id&&id!=='tutorialScreen');$('rotateNote').classList.toggle('hidden',!active||!!id&&id!=='tutorialScreen');}
+  function renderCombo(){
+    const badge=$('comboBadge');
+    const visible=state.mode==='playing'&&!state.screen&&combo.count>0;
+    badge.classList.toggle('hidden',!visible);
+    badge.classList.toggle('combo-milestone',visible&&comboBannerUntil>state.time);
+    if(visible)badge.textContent=comboBannerUntil>state.time
+      ? `${combo.milestone}er Kill-Serie!` : `${combo.count} × Serie`;
+  }
+  function resetCombo(){
+    combo={count:0,until:0,milestone:0};
+    comboBannerUntil=0;
+    renderCombo();
+  }
+  function registerComboKill(){
+    const next=C.advanceCombo(combo,state.time);
+    combo={...next,milestone:next.milestone||combo.milestone};
+    const pitch=440+Math.min(combo.count,10)*26;
+    tone(pitch,.09,'sine',.065);
+    if(next.milestone){
+      comboBannerUntil=state.time+1.4;
+      tone(pitch*1.25,.13,'sine',.047,false,.08);
+      tone(pitch*1.5,.2,'sine',.047,false,.17);
+      if(!reducedMotion)flashEffect('ring',player.x,player.y,'#ffd58c',.55,{r:next.milestone>=10?96:65});
+    }
+    renderCombo();
+  }
+  function showScreen(id){if(id&&id!=='tutorialScreen')resetControls();state.screen=id;for(const s of screens)$(s).classList.toggle('hidden',s!==id);if(id)$(id).scrollTop=0;const active=state.mode==='playing'||state.mode==='tutorial';$('hud').classList.toggle('hidden',!active&&state.mode!=='paused'||!!id&&id!=='pauseScreen'&&id!=='tutorialScreen');$('mobileControls').classList.toggle('hidden',!active||!!id&&id!=='tutorialScreen');$('rotateNote').classList.toggle('hidden',!active||!!id&&id!=='tutorialScreen');renderCombo();}
   function renderMenu(){const info=C.levelInfo(Math.min(save.unlocked,C.MAX_LEVEL));$('menuCoins').textContent=adminMode?'∞':save.coins;$('shopCoins').textContent=adminMode?'∞':save.coins;$('progressText').textContent=`${info.map.name} · LEVEL ${String(info.local).padStart(2,'0')} / 30`;updateStorageStatus();$('playBtn').firstElementChild.textContent=save.unlocked>1?`LEVEL ${info.local} STARTEN`:'SPIEL STARTEN';$('endlessBest').textContent=`Rekord: ${endlessRecord.wave} Wellen`;}
   function updateHud(){
     if(!player)return;
@@ -181,13 +214,36 @@
     $('hudXpLevel').textContent=adminMode?'XP ∞':`XP ${save.xpLevel}`;$('xpFill').style.width=adminMode?'100%':`${clamp(save.xp/C.xpRequired(save.xpLevel)*100,0,100)}%`;
     const boss=enemies.find(e=>e.type==='boss');$('bossHud').classList.toggle('hidden',!boss);if(boss){$('bossName').textContent=state.info.map.boss;$('bossFill').style.width=`${Math.max(0,boss.hp/boss.maxHp*100)}%`;}
     $('buffBar').innerHTML=Object.entries(player.buffs).filter(([,v])=>v>0).map(([id,v])=>{const p=C.POWERUPS.find(p=>p.id===id);return `<span style="--buff:${p.color}">${p.icon} ${Math.ceil(v)}s</span>`;}).join('');
+    const tags=[];
+    if(endlessRun&&activeModifierId!=='standard')tags.push(activeModifier.name);
+    if(raceRun?.ghost)tags.push(`Geist · ${raceRun.ghost.splits.filter(t=>t<=state.time*10).length}/${raceRun.ghost.wave} W.`);
+    const challenge=$('challengeHud');
+    challenge.textContent=tags.join(' · ');
+    challenge.classList.toggle('hidden',!tags.length);
     const w=C.WEAPONS.find(w=>w.id===save.weapons[0])||C.WEAPONS[0],rate=C.weaponInterval(w,save.upgrades.rate,player.buffs.rapid>0),left=player.cooldowns[w.id]||0;
     const ready=player.reloadTimer>0?1-player.reloadTimer/C.COMBAT.reloadSeconds:1-clamp(left/Math.max(.05,rate),0,1);
     $('fireBtn').style.setProperty('--ready',`${Math.round(100*ready)}%`);$('fireBtn').setAttribute('aria-label',player.reloadTimer>0?'Schießen · Magazin lädt nach':`Schießen · ${player.ammo} von ${C.COMBAT.magazineSize} Salven`);$('ammoButtonLabel').textContent=player.reloadTimer>0?'LÄDT':`${player.ammo} / ${C.COMBAT.magazineSize}`;
   }
-  function beginWave(wave){state.wave=wave;if(endlessRun)state.info=C.endlessInfo(wave);state.spawned=0;state.toSpawn=endlessRun?C.ENDLESS.enemiesPerWave(wave):C.waveSize(state.info,wave);state.eliteSlot=state.info.local>=5&&!isBossWave()&&Math.random()<.2?Math.floor(Math.random()*state.toSpawn):-1;state.eliteSpawned=false;state.spawnTimer=.5;state.waveWait=0;toast(isBossWave()?`${state.info.map.boss} ERWACHT`:endlessRun?`ENDLOS · WELLE ${wave}`:`WELLE ${wave} / 3`);updateHud();}
-  function startEndless(){
+  function beginWave(wave,choice='standard'){
+    resetCombo();
+    state.wave=wave;
+    if(endlessRun)state.info=C.endlessInfo(wave);
+    activeModifier=C.waveModifier(wave,endlessRun?choice:'standard');
+    activeModifierId=activeModifier===C.WAVE_MODIFIERS.standard?'standard':choice;
+    state.spawned=0;
+    state.toSpawn=endlessRun?C.ENDLESS.enemiesPerWave(wave)+activeModifier.extra:C.waveSize(state.info,wave);
+    state.eliteSlot=state.info.local>=5&&!isBossWave()&&Math.random()<.2?Math.floor(Math.random()*state.toSpawn):-1;
+    state.eliteSpawned=false;state.spawnTimer=.5;state.waveWait=0;
+    toast(isBossWave()?`${state.info.map.boss} ERWACHT`:endlessRun?`WELLE ${wave} · ${activeModifier.name.toUpperCase()}`:`WELLE ${wave} / 3`);
+    updateHud();
+  }
+  function startEndless(ghost=null){
     leaveEndless();endlessPreviousAdmin=adminMode;adminMode=false;
+    const week=C.raceWeek();
+    raceRun={
+      id:`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,12)}`,
+      week,ghost:ghost?.week===week?ghost:null,path:[1100,1100],splits:[],delta:null
+    };
     endlessRun=C.createEndlessSave(regular.settings);save=endlessRun;
     requestLandscape();state.mode='playing';state.level=1;state.info=C.endlessInfo(1);state.wave=1;state.completedWaves=0;state.endlessBreak=false;
     state.kills=0;state.earnedCoins=0;state.earnedXp=0;state.time=0;state.shake=0;state.flash=0;state.musicTimer=0;state.musicNote=0;state.last=performance.now();state.accumulator=0;
@@ -197,14 +253,147 @@
   }
   function endlessWaveCleared(){
     for(const p of [...pickups])if(p.kind==='coin'||p.kind==='xp')collectPickup(p);
-    state.completedWaves=state.wave;state.endlessBreak=true;bullets=[];enemyBullets=[];recordEndless();pause();
+    state.completedWaves=state.wave;state.endlessBreak=true;nextModifier='standard';bullets=[];enemyBullets=[];
+    recordEndless();recordRaceWave();pause();
   }
   function finishEndless(){
     recordEndless();state.mode='result';resetControls();
     $('resultKicker').textContent='ENDLOSLAUF BEENDET';$('resultTitle').innerHTML='ENDLOS<span class="title-dot">.</span>';
     $('resultText').textContent=`${state.completedWaves} Wellen geschafft · ${elapsedLabel(state.time)} überlebt. Rekord: ${endlessRecord.wave} Wellen. Runden-Upgrades, Münzen und XP werden beim Neustart zurückgesetzt. Dein Level-Spielstand bleibt unverändert.`;
     $('resultKills').textContent=state.kills;$('resultCoins').textContent=state.earnedCoins;$('resultXp').textContent=state.earnedXp;
-    $('resultPrimary').innerHTML='NEUER ENDLOSLAUF <span>↻</span>';$('resultPrimary').onclick=startEndless;$('resultShop').classList.add('hidden');showScreen('resultScreen');
+    $('resultPrimary').innerHTML='NEUER ENDLOSLAUF <span>↻</span>';$('resultPrimary').onclick=()=>startEndless(raceRun?.ghost);$('resultShop').classList.add('hidden');showScreen('resultScreen');
+  }
+  function refreshRaceBoard(){
+    const week=C.raceWeek();
+    if(raceBoard.week!==week)raceBoard={week,own:null,rivals:[]};
+    try{
+      const stored=JSON.parse(localStorage.getItem(raceStorageKey)||'null');
+      if(stored?.week!==week)return;
+      const validate=entry=>{try{return C.readGhost(entry,week);}catch{return null;}};
+      const own=validate(stored.own);
+      if(own&&(!raceBoard.own||C.rankGhosts([own,raceBoard.own])[0]===own))raceBoard.own=own;
+      const rivals=Array.isArray(stored.rivals)?stored.rivals.slice(0,C.RACE.maxEntries).map(validate).filter(Boolean):[];
+      raceBoard.rivals=C.rankGhosts([...raceBoard.rivals,...rivals]);
+    }catch{}
+  }
+  function persistRaceBoard(){
+    try{localStorage.setItem(raceStorageKey,JSON.stringify(raceBoard));return true;}
+    catch{return false;}
+  }
+  function sampleRacePath(){
+    const path=raceRun.path;
+    while(path.length<C.RACE.maxSamples*2&&state.time>=path.length/2*C.RACE.sampleSeconds){
+      path.push(Math.round(player.x),Math.round(player.y));
+    }
+  }
+  function recordRaceWave(){
+    const ticks=Math.max(1,Math.ceil(state.time*10));
+    if(raceRun.splits.length<C.RACE.maxSplits)raceRun.splits.push(ticks);
+    const rivalSplit=raceRun.ghost?.splits[state.wave-1];
+    raceRun.delta=rivalSplit===undefined?null:ticks-rivalSplit;
+    refreshRaceBoard();
+    if(raceBoard.week!==raceRun.week)return;
+    const own=raceBoard.own;
+    if(own&&(own.wave>state.wave||own.wave===state.wave&&own.ticks<=ticks))return;
+    raceBoard.own={
+      format:C.RACE.format,version:1,id:raceRun.id,week:raceRun.week,
+      name:'Du',wave:state.wave,ticks,splits:[...raceRun.splits],path:[...raceRun.path]
+    };
+    if(!persistRaceBoard())toast('WOCHENREKORD NUR FÜR DIESE SITZUNG',3);
+  }
+  function drawRaceGhost(){
+    const ghost=raceRun?.ghost;
+    if(!ghost||state.time*10>ghost.ticks)return;
+    const point=C.ghostPosition(ghost.path,state.time);
+    if(!point||!visible(point.x,point.y))return;
+    const {x,y}=point,color='#d3bdff';
+    ctx.save();ctx.globalAlpha=.52;
+    circle(x,y-21,9,color);
+    line(x,y-12,x,y+8,color,5);
+    line(x-12,y+3,x,y-5,color,4);line(x,y-5,x+12,y+3,color,4);
+    line(x,y+8,x-8,y+24,color,4);line(x,y+8,x+8,y+24,color,4);
+    if(dist(point,player)>75){
+      ctx.globalAlpha=.9;ctx.fillStyle=color;ctx.font='800 12px system-ui';ctx.textAlign='center';
+      ctx.fillText('GEIST',x,y-36);
+    }
+    ctx.restore();
+  }
+  function renderRaceBoard(){
+    const own=raceBoard.own;
+    const rows=C.rankGhosts([...(own?[own]:[]),...raceBoard.rivals]);
+    $('raceWeek').textContent=`Woche ab ${raceBoard.week.split('-').reverse().join('.')} · UTC`;
+    $('raceShare').disabled=!own;
+    $('raceEmpty').classList.toggle('hidden',rows.length>0);
+    const list=$('raceRows');list.innerHTML='';
+    rows.forEach(entry=>{
+      const row=document.createElement('li');
+      const cells=document.createElement('div');
+      const score=document.createElement('div');
+      const name=document.createElement('strong');
+      const time=document.createElement('small');
+      const replay=document.createElement('button');
+      const local=entry.id===own?.id;
+      name.textContent=local?'Du · Wochenrekord':entry.name;
+      time.textContent=`${entry.wave} W. · ${elapsedLabel(entry.ticks/10)},${entry.ticks%10}${local?'':' · Importiert'}`;
+      score.append(name);score.append(time);
+      replay.className='race-button';replay.textContent='Geist starten';
+      replay.setAttribute('aria-label',`Geist starten: ${local?'eigener Rekord':entry.name}`);
+      replay.onclick=()=>{
+        if(entry.week!==C.raceWeek()){openRaceBoard();$('raceStatus').textContent='Eine neue Woche hat begonnen.';return;}
+        startEndless(entry);
+      };
+      cells.className='race-row';
+      cells.append(score);cells.append(replay);row.append(cells);list.append(row);
+    });
+    if(own&&!rows.some(entry=>entry.id===own.id)){
+      $('raceStatus').textContent=`Dein Wochenrekord: ${own.wave} Wellen · ${elapsedLabel(own.ticks/10)}.`;
+    }
+  }
+  function openRaceBoard(){
+    refreshRaceBoard();
+    $('raceStatus').textContent='';
+    renderRaceBoard();
+    showScreen('raceScreen');
+    $('raceBack').focus?.();
+  }
+  async function importGhost(file){
+    if(!file)return;
+    try{
+      if(file.size>C.RACE.maxFileBytes)throw new Error('Geisterdatei zu groß (max. 96 KB).');
+      const raw=JSON.parse(await file.text());
+      refreshRaceBoard();
+      const entry=C.readGhost(raw,raceBoard.week);
+      const previous=raceBoard.rivals.find(ghost=>ghost.id===entry.id);
+      if(entry.id===raceBoard.own?.id||previous&&C.rankGhosts([previous,entry])[0]===previous){
+        $('raceStatus').textContent='Dieser Lauf steht bereits in der Liste.';
+        return;
+      }
+      raceBoard.rivals=C.rankGhosts([...raceBoard.rivals,entry]);
+      const kept=raceBoard.rivals.some(ghost=>ghost.id===entry.id);
+      const saved=kept&&persistRaceBoard();
+      renderRaceBoard();
+      $('raceStatus').textContent=kept?(saved?'Geist hinzugefügt.':'Geist für diese Sitzung hinzugefügt.'):'Der Lauf liegt außerhalb deiner zehn besten importierten Läufe.';
+    }catch(error){
+      $('raceStatus').textContent=error instanceof SyntaxError?'Ungültige Geisterdatei.':error.message;
+    }
+  }
+  async function shareGhost(){
+    refreshRaceBoard();
+    if(!raceBoard.own){renderRaceBoard();return;}
+    try{
+      const ghost={...raceBoard.own,name:C.raceName($('raceAlias').value)};
+      const filename=`Stickman-Siege-Geist-${ghost.week}.json`;
+      const file=new File([JSON.stringify(ghost)],filename,{type:'application/json'});
+      if(navigator.canShare?.({files:[file]})){
+        try{await navigator.share({files:[file],title:'Stickman Siege · Geisterlauf'});return;}
+        catch(error){if(error.name==='AbortError')return;}
+      }
+      const url=URL.createObjectURL(file);
+      const link=document.createElement('a');link.href=url;link.download=filename;
+      document.body.append(link);link.click();link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+      $('raceStatus').textContent='Datei gespeichert. Deine Freunde können sie unter „Datei öffnen“ laden.';
+    }catch{$('raceStatus').textContent='Der Lauf konnte nicht geteilt werden.';}
   }
   function startLevel(level){
     leaveEndless();
@@ -233,7 +422,7 @@
     const elite=type!=='boss'&&state.mode==='playing'&&!state.eliteSpawned&&state.eliteSlot===state.spawned;
     if(elite)state.eliteSpawned=true;
     const hp=d.hp*scale*(type==='boss'?(endlessRun?C.ENDLESS.bossHpScale(state.wave):1+state.info.mapIndex*.35):1)*(elite?1.45:1);
-    enemies.push({id:nextEnemyId++,x,y,type,elite,r:d.r,hp,maxHp:hp,speed:d.speed*(endlessRun?C.ENDLESS.speedScale(state.wave):1+state.info.mapIndex*.08)*(elite?1.08:1),damage:d.damage*(endlessRun?C.ENDLESS.damageScale(state.wave):(1+state.info.mapIndex*.16)*(1+(state.wave-1)*.05)),coin:Math.round(d.coin*(1+state.info.mapIndex*.4)),xp:Math.round(d.xp*(1+state.info.mapIndex*.35)),angle:0,phase:rand(0,6),walk:0,attackCd:rand(.6,1.5),attackAnim:0,hit:0,slow:0,superCd:type==='boss'?5.5:0,charge:null});
+    enemies.push({id:nextEnemyId++,x,y,type,elite,r:d.r,hp,maxHp:hp,speed:d.speed*(endlessRun?C.ENDLESS.speedScale(state.wave)*activeModifier.speed:1+state.info.mapIndex*.08)*(elite?1.08:1),damage:d.damage*(endlessRun?C.ENDLESS.damageScale(state.wave):(1+state.info.mapIndex*.16)*(1+(state.wave-1)*.05)),coin:Math.round(d.coin*(1+state.info.mapIndex*.4)*activeModifier.coins),xp:Math.round(d.xp*(1+state.info.mapIndex*.35)*activeModifier.xp),angle:0,phase:rand(0,6),walk:0,attackCd:rand(.6,1.5),attackAnim:0,hit:0,slow:0,superCd:type==='boss'?5.5:0,charge:null});
   }
   function nearestEnemy(x,y,max=Infinity,visible=false){let hit=null,best=max;for(const e of enemies){const d=Math.hypot(e.x-x,e.y-y);if(d<best&&(!visible||!firstCover(x,y,e.x,e.y,3))){hit=e;best=d;}}return hit;}
   function playerAngle(){const target=nearestEnemy(player.x,player.y,650,true);let a=target?Math.atan2(target.y-player.y,target.x-player.x):player.angle;if(input.mouseAim)a=Math.atan2(input.mouseY+world.cameraY-player.y,input.mouseX+world.cameraX-player.x);return a;}
@@ -338,6 +527,7 @@
       if(e.type==='boss')state.tutorial.bossDown=true;
       burst(e.x,e.y,enemyDefs[e.type].color,e.type==='boss'?30:14,150);state.shake=e.type==='boss'?8:2;return;
     }
+    if(state.mode==='playing'&&!adminMode)registerComboKill();
     const fortune=1+save.upgrades.fortune*.14;
     pickups.push({kind:'coin',x:e.x-11,y:e.y,r:9,value:Math.round(e.coin*fortune),life:15,t:0});
     pickups.push({kind:'xp',x:e.x+11,y:e.y,r:9,value:e.xp,life:15,t:0});
@@ -414,6 +604,8 @@
     if(state.toastTimer>0){state.toastTimer-=dt;if(state.toastTimer<=0)$('toast').classList.add('hidden');}
     if(!['playing','tutorial'].includes(state.mode)||orientationBlocked)return;
     state.time+=dt;updateMusic(dt);state.shake=Math.max(0,state.shake-dt*30);state.flash=Math.max(0,state.flash-dt);
+    if(combo.count&&state.time>=combo.until)resetCombo();
+    else if(comboBannerUntil&&state.time>=comboBannerUntil){comboBannerUntil=0;renderCombo();}
     player.invuln=Math.max(0,player.invuln-dt);player.slowTimer=Math.max(0,player.slowTimer-dt);player.attackAnim=Math.max(0,player.attackAnim-dt);player.specialAnim=Math.max(0,player.specialAnim-dt);player.specialCooldown=Math.max(0,player.specialCooldown-dt);
     for(const id in player.cooldowns)player.cooldowns[id]=Math.max(0,player.cooldowns[id]-dt);
     if(player.reloadTimer>0){player.reloadTimer=Math.max(0,player.reloadTimer-dt);if(player.reloadTimer===0)player.ammo=C.COMBAT.magazineSize;}
@@ -423,6 +615,7 @@
     if(input.keys.has(keys.up)||input.keys.has('arrowup'))my-=1;if(input.keys.has(keys.down)||input.keys.has('arrowdown'))my+=1;
     const v=C.normalize(mx,my),speed=(225+save.upgrades.speed*20)*(player.slowTimer>0?.68:1),ox=player.x,oy=player.y;
     moveCircle(player,v.x*speed*dt,v.y*speed*dt);const moved=Math.hypot(player.x-ox,player.y-oy);if(moved>.1)player.walk+=moved*.13;else player.walk*=.93;
+    if(raceRun)sampleRacePath();
     cameraToPlayer(dt);state.hpDisplay+=(Math.max(0,player.hp)-state.hpDisplay)*Math.min(1,dt*13);state.hpTrail+=(Math.max(0,player.hp)-state.hpTrail)*Math.min(1,dt*2.5);
     if(input.fire||input.keys.has(keys.fire))playerShoot();
     if(state.mode==='playing'&&state.spawned<state.toSpawn&&(!endlessRun||enemies.length<C.ENDLESS.maxActiveEnemies)){state.spawnTimer-=dt*(adminMode?adminOptions.spawnRate/100:1);if(state.spawnTimer<=0){spawnEnemy();state.spawned++;state.spawnTimer=endlessRun?C.ENDLESS.spawnInterval(state.wave):isBossWave()?2:clamp(.65-state.info.local*.008,.31,.65);}}
@@ -621,6 +814,7 @@
       const shake=state.shake*save.settings.shake/100;ctx.save();ctx.translate((shake?rand(-shake,shake):0)-world.cameraX,(shake?rand(-shake,shake):0)-world.cameraY);
       drawTerrain();drawAmbientLights();drawObstacles();drawTutorialMarker();drawBossTelegraphs();for(const p of pickups)drawPickup(p);for(const p of bullets)drawProjectile(p);for(const p of enemyBullets)drawProjectile(p);
       for(const e of enemies)drawMonster(e);
+      drawRaceGhost();
       if(save.perks.includes('orb')){const a=state.time*3.4,x=player.x+Math.cos(a)*64,y=player.y+Math.sin(a)*64;ctx.save();ctx.shadowColor='#8deaff';ctx.shadowBlur=18;circle(x,y,12,'#baf6ff');ctx.restore();}
       drawPlayer();drawEffects();for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);circle(p.x,p.y,p.r,p.color);}ctx.globalAlpha=1;drawMagazine();ctx.restore();
     }
@@ -779,6 +973,7 @@
   function startTutorial(startsGame=false){
     leaveEndless();
     requestLandscape();state.tutorialStartsGame=startsGame;state.tutorial={move:0,coin:false,xp:false,power:false,upgraded:false,bossDown:false,awarded:0};
+    resetCombo();
     state.level=Math.min(save.unlocked,C.MAX_LEVEL);state.info={...C.levelInfo(1),map:trainingMap,boss:false};state.wave=1;state.toSpawn=0;state.spawned=0;state.time=0;state.musicTimer=0;state.musicNote=0;state.tutorialStep=0;
     enemies=[];bullets=[];enemyBullets=[];particles=[];pickups=[];effects=[];generateTutorialArena();
     const maxHp=100+save.upgrades.health*24;player={x:1100,y:1100,r:16,hp:maxHp,maxHp,angle:0,walk:0,attackAnim:0,specialAnim:0,specialCooldown:0,invuln:0,slowTimer:0,...C.freshMagazine(),cooldowns:{},perkTimers:{},buffs:{rapid:0,invincible:0,double:0,magnet:0,slow:0}};
@@ -793,10 +988,48 @@
   $('updatesBtn').onclick=openUpdates;$('updatesClose').onclick=closeUpdates;$('updatesDismiss').onclick=closeUpdates;
   $('updatesScreen').addEventListener('click',e=>{if(e.target===$('updatesScreen'))closeUpdates();});
   function openMenu(){leaveEndless();state.mode='menu';input.fire=false;renderMenu();showScreen('menu');}
-  function pause(){if(state.mode!=='playing')return;state.mode='paused';input.fire=false;$('pauseTitle').textContent=endlessRun&&state.endlessBreak?'WELLE GESCHAFFT.':'PAUSE.';$('pauseHint').textContent=endlessRun?`Nachtgarten · ${state.completedWaves} Wellen geschafft · ${elapsedLabel(state.time)}. ${state.endlessBreak?"Restliche Münzen und XP eingesammelt. ":""}Alle Käufe gelten nur für diesen Lauf.`:'';$('resumeBtn').innerHTML=endlessRun&&state.endlessBreak?`WELLE ${state.wave+1} STARTEN <span>↗</span>`:'WEITERSPIELEN <span>↗</span>';$('restartBtn').innerHTML=endlessRun?'NEUER ENDLOSLAUF <span>↻</span>':'LEVEL NEU STARTEN <span>↻</span>';$('shopFromPause').textContent=endlessRun?'RUNDEN-UPGRADES ✦':'UPGRADES & SKINS ✦';showScreen('pauseScreen');}
-  function resume(){if(state.mode!=='paused')return;if(endlessRun&&state.endlessBreak){state.endlessBreak=false;beginWave(state.wave+1);}state.mode='playing';state.last=performance.now();state.accumulator=0;showScreen(null);}
+  const modifierChoices=Object.keys(C.WAVE_MODIFIERS);
+  function renderModifiers(){
+    const allow=endlessRun&&state.endlessBreak&&(state.wave+1)%C.ENDLESS.bossEvery!==0;
+    $('waveChoices').classList.toggle('hidden',!allow);
+    modifierChoices.forEach(id=>$('wave-'+id).setAttribute('aria-pressed',String(nextModifier===id)));
+  }
+  function pause(){
+    if(state.mode!=='playing')return;
+    state.mode='paused';input.fire=false;
+    const between=!!endlessRun&&state.endlessBreak;
+    const delta=between?raceRun.delta:null;
+    let hint=endlessRun?`Nachtgarten · ${state.completedWaves} Wellen · ${elapsedLabel(state.time)}`:'';
+    if(delta!==null){
+      const seconds=(Math.abs(delta)/10).toFixed(1).replace('.',',');
+      hint+=delta===0?' · Gleichauf mit dem Geist':` · ${seconds} s ${delta<0?'vor':'hinter'} dem Geist`;
+    }
+    $('pauseTitle').textContent=between?'WELLE GESCHAFFT.':'PAUSE.';
+    $('pauseHint').textContent=hint;
+    $('resumeBtn').innerHTML=between?`WELLE ${state.wave+1} STARTEN`:'WEITERSPIELEN';
+    $('restartBtn').innerHTML=endlessRun?'NEUER ENDLOSLAUF':'LEVEL NEU STARTEN';
+    $('shopFromPause').textContent=endlessRun?'RUNDEN-UPGRADES ✦':'UPGRADES & SKINS ✦';
+    $('pauseScreen').classList.toggle('wave-break',between);
+    renderModifiers();
+    showScreen('pauseScreen');
+  }
+  function resume(){if(state.mode!=='paused')return;if(endlessRun&&state.endlessBreak){state.endlessBreak=false;beginWave(state.wave+1,nextModifier);}state.mode='playing';state.last=performance.now();state.accumulator=0;showScreen(null);}
   function backFromPanel(){armedBinding=null;if(state.panelReturn==='pauseScreen'){state.mode='paused';showScreen('pauseScreen');}else openMenu();}
-  $('endlessBtn').onclick=startEndless;
+  $('endlessBtn').onclick=()=>startEndless();
+  $('raceBtn').onclick=openRaceBoard;$('raceBack').onclick=openMenu;$('raceStart').onclick=()=>startEndless();
+  $('raceShare').onclick=shareGhost;$('raceImport').onclick=()=>$('raceFile').click();
+  $('raceFile').onchange=e=>{
+    const file=e.target.files?.[0];
+    e.target.value='';
+    return importGhost(file);
+  };
+  for(const id of modifierChoices){
+    const button=$('wave-'+id),modifier=C.WAVE_MODIFIERS[id];
+    const label=document.createElement('strong'),detail=document.createElement('small');
+    label.textContent=modifier.name;detail.textContent=modifier.detail;
+    button.append(label);button.append(detail);
+    button.onclick=()=>{if(state.mode==='paused'&&state.endlessBreak){nextModifier=id;renderModifiers();}};
+  }
   $('playBtn').onclick=()=>startLevel(Math.min(save.unlocked,C.MAX_LEVEL));$('levelsBtn').onclick=openLevels;$('shopBtn').onclick=()=>openShop(false);$('settingsBtn').onclick=()=>openSettings(false);$('tutorialBtn').onclick=()=>startTutorial(false);
   let lastAdminTap=-Infinity;
   $('adminTrigger').addEventListener('click',()=>{if(state.screen!=='menu')return;const now=performance.now();if(now-lastAdminTap<420){lastAdminTap=-Infinity;openAdminPanel();}else lastAdminTap=now;});
@@ -809,10 +1042,10 @@
   document.querySelectorAll('#settingsTabs button').forEach(b=>b.onclick=()=>{state.settingsTab=b.dataset.settingsTab;renderSettings();});
   $('saveExportBtn').onclick=exportSave;$('saveImportBtn').onclick=()=>$('saveFileInput').click();$('saveFileInput').onchange=e=>{selectBackup(e.target.files?.[0]);e.target.value='';};$('saveRestoreBtn').onclick=restoreBackup;$('saveUndoBtn').onclick=undoBackup;refreshUndo();
   $('tutorialAgainBtn').onclick=()=>startTutorial(false);$('tutorialUpgradeBtn').onclick=()=>{if(state.mode!=='tutorial'||state.tutorialStep!==5)return;player.trainingBonus=true;state.tutorial.upgraded=true;flashEffect('ring',player.x,player.y,'#a4ffdf',.6,{r:90});sfx('power');toast('PROBE-UPGRADE: +12 SCHADEN');};$('tutorialNext').onclick=()=>{if(state.mode!=='tutorialComplete')return;if(state.tutorialStartsGame)startLevel(Math.min(save.unlocked,C.MAX_LEVEL));else openMenu();};$('tutorialSkip').onclick=skipTutorial;
-  $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>endlessRun?startEndless():startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=openMenu;
+  $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>endlessRun?startEndless(raceRun?.ghost):startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=openMenu;
   $('resultShop').onclick=()=>openShop(false);$('resultMenu').onclick=openMenu;
   function keyOf(e){return e.key.toLowerCase();}
-  addEventListener('keydown',e=>{const k=keyOf(e);if(state.screen==='updatesScreen'){if(k==='escape'){e.preventDefault();closeUpdates();}return;}if(armedBinding){e.preventDefault();if(Object.entries(save.settings.keys).some(([action,key])=>action!==armedBinding&&key===k)){toast('TASTE BEREITS VERGEBEN');return;}save.settings.keys[armedBinding]=k;regular.settings.keys[armedBinding]=k;armedBinding=null;persist(true);renderSettings();return;}
+  addEventListener('keydown',e=>{const k=keyOf(e);if(state.screen==='updatesScreen'){if(k==='escape'){e.preventDefault();closeUpdates();}return;}if(state.screen==='raceScreen'){if(k==='escape'){e.preventDefault();openMenu();}return;}if(k===' '&&state.mode==='paused'&&e.target?.tagName==='BUTTON'&&!armedBinding)return;if(armedBinding){e.preventDefault();if(Object.entries(save.settings.keys).some(([action,key])=>action!==armedBinding&&key===k)){toast('TASTE BEREITS VERGEBEN');return;}save.settings.keys[armedBinding]=k;regular.settings.keys[armedBinding]=k;armedBinding=null;persist(true);renderSettings();return;}
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)||Object.values(save.settings.keys).includes(k))e.preventDefault();
     if(k===save.settings.keys.pause||k==='escape'){if(state.screen==='settingsScreen'){backFromPanel();return;}if(state.mode==='playing')pause();else if(state.mode==='paused'&&state.screen==='pauseScreen')resume();}
     input.keys.add(k);
@@ -840,7 +1073,8 @@
     snapshot:()=>({screen:state.screen,playerBulletCount:bullets.length,endless:!!endlessRun,completedWaves:state.completedWaves||0,record:{...endlessRecord},upgrades:{...save.upgrades},weapons:[...save.weapons],skillPoints:save.skillPoints,mode:state.mode,level:state.level,map:state.info.map.id,wave:state.wave,eliteSlot:state.eliteSlot,eliteSpawned:state.eliteSpawned,lootCompass:state.lootCompass?{...state.lootCompass}:null,adminMode,adminOptions:{...adminOptions},tutorialStep:state.tutorialStep,tutorial:state.tutorial?{...state.tutorial}:null,
       player:player?{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,ammo:player.ammo,reloadTimer:player.reloadTimer,cooldowns:{...player.cooldowns},buffs:{...player.buffs}}:null,
       view:{width:world.viewW,height:world.viewH,cameraX:world.cameraX,cameraY:world.cameraY,mapW:world.mapW,mapH:world.mapH,spawnClear:player?!blocked(player.x,player.y,player.r+30):false},
-      enemies:enemies.map(e=>({type:e.type,elite:!!e.elite,hp:e.hp,x:e.x,y:e.y,charge:e.charge?{...e.charge}:null})),pickups:pickups.map(p=>({kind:p.kind,power:p.power,x:p.x,y:p.y,life:p.life})),coins:save.coins,xp:save.xp,xpLevel:save.xpLevel,rewardClaimed:save.tutorialRewardClaimed}),
+      enemies:enemies.map(e=>({type:e.type,elite:!!e.elite,hp:e.hp,x:e.x,y:e.y,speed:e.speed,charge:e.charge?{...e.charge}:null})),pickups:pickups.map(p=>({kind:p.kind,power:p.power,x:p.x,y:p.y,life:p.life,value:p.value})),coins:save.coins,xp:save.xp,xpLevel:save.xpLevel,rewardClaimed:save.tutorialRewardClaimed,
+      modifier:activeModifierId,toSpawn:state.toSpawn,combo:combo.count,ghost:raceRun?.ghost?.id??null,raceDelta:raceRun?.delta??null}),
     startLevel,startEndless,startTutorial,spawnEnemy,beginWave,finish,firePlayer:playerShoot,
     endWaveForTest:()=>{if(!endlessRun)return;enemies=[];state.spawned=state.toSpawn;state.waveWait=0;},
     setEliteSlot:slot=>{state.eliteSlot=slot;state.eliteSpawned=false;},
