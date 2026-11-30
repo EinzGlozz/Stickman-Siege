@@ -1,9 +1,9 @@
-# Stickman Siege v16
+# Stickman Siege v17
 
-## Menüs und Munitionsanzeige
+## Blätterbares Patch-Archiv
 
-- Die Munitionsanzeige nutzt fünf Segmente und einen Nachladestreifen ohne zusätzlichen Text, auch im Admin-Profil.
-- Shop und Bestenliste lassen sich blättern. Die Spielstandsicherung hat einen eigenen Reiter.
+- Die Update-Anzeige lässt zwischen dem aktuellen Update und früheren Patch Notes wechseln.
+- Das Archiv bietet eine Versionsauswahl sowie Schaltflächen für neuere und ältere Einträge.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 

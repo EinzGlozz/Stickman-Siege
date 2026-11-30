@@ -1016,9 +1016,35 @@
     state.tutorial.awarded=C.completeTutorial(save,adminMode);persist();state.mode='tutorialComplete';input.fire=false;renderMenu();showScreen('tutorialScreen');showTutorialStep();sfx('power');toast(state.tutorial.awarded?`+${state.tutorial.awarded} MÜNZEN · EINMALIG`:'TUTORIAL GESCHAFFT',2.8);
   }
   function skipTutorial(){if(state.mode!=='tutorial')return;if(!adminMode){save.tutorialSkipped=true;persist();}if(state.tutorialStartsGame)startLevel(Math.min(save.unlocked,C.MAX_LEVEL));else openMenu();}
-  function openUpdates(){if(state.mode!=='menu'||state.screen!=='menu')return;showScreen('updatesScreen');$('updatesClose').focus?.();}
+  const updatesPages=[...document.querySelectorAll('#updatesScreen [data-patch]')];
+  const updatesVersion=$('updatesVersion');
+  updatesPages.forEach((page,index)=>{
+    const option=document.createElement('option');
+    option.value=String(index);
+    option.textContent=page.dataset.patch;
+    updatesVersion.append(option);
+  });
+  let updatesPage=0;
+  function showUpdatesPage(index){
+    if(!Number.isInteger(index)||index<0||index>=updatesPages.length)return;
+    updatesPage=index;
+    updatesPages.forEach((page,i)=>page.classList.toggle('hidden',i!==index));
+    updatesVersion.value=String(index);
+    $('updatesDate').textContent=updatesPages[index].dataset.date;
+    $('updatesNewer').disabled=index===0;
+    $('updatesOlder').disabled=index===updatesPages.length-1;
+  }
+  function openUpdates(){
+    if(state.mode!=='menu'||state.screen!=='menu')return;
+    showUpdatesPage(0);
+    showScreen('updatesScreen');
+    $('updatesClose').focus?.();
+  }
   function closeUpdates(){if(state.screen!=='updatesScreen')return;try{localStorage.setItem('stickman-siege-updates-seen',C.UPDATE_ID);}catch{}showScreen('menu');$('updatesBtn').focus?.();}
   $('updatesBtn').onclick=openUpdates;$('updatesClose').onclick=closeUpdates;$('updatesDismiss').onclick=closeUpdates;
+  $('updatesNewer').onclick=()=>showUpdatesPage(updatesPage-1);
+  $('updatesOlder').onclick=()=>showUpdatesPage(updatesPage+1);
+  updatesVersion.onchange=()=>showUpdatesPage(Number(updatesVersion.value));
   $('updatesScreen').addEventListener('click',e=>{if(e.target===$('updatesScreen'))closeUpdates();});
   function openMenu(){leaveEndless();state.mode='menu';input.fire=false;renderMenu();showScreen('menu');}
   const modifierChoices=Object.keys(C.WAVE_MODIFIERS);
