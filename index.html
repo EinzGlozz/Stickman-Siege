@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>Stickman Siege</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=25">
 </head>
 <body>
 <main id="app">
@@ -26,13 +26,14 @@
     </div>
     <div class="hud-bottom">
       <div class="hud-resources"><div class="coin-pill"><span class="coin-icon">◆</span><span id="hudCoins">0</span></div><div class="xp-pill"><span>✦</span><strong id="hudXpLevel">XP 1</strong><div class="xp-track"><div id="xpFill"></div></div></div></div>
-      <div id="bossHud" class="boss-hud hidden"><span id="bossName">BOSS</span><div class="boss-track"><div id="bossFill"></div></div></div>
-      <div id="buffBar" class="buff-bar"></div>
     </div>
-    <div id="challengeHud" class="challenge-hud hidden"></div>
+    <div class="hud-notices">
+      <div class="run-tags"><div id="challengeHud" class="challenge-hud hidden"></div><div id="buffBar" class="buff-bar"></div></div>
+      <div id="bossHud" class="boss-hud hidden"><span id="bossName">BOSS</span><div class="boss-track"><div id="bossFill"></div></div><small id="bossWarning"></small></div>
+    </div>
   </div>
   <div id="toast" class="toast hidden"></div>
-  <div id="comboBadge" class="combo-badge hidden"></div>
+  <div id="comboBadge" class="combo-badge hidden"><span id="comboCount"></span><small id="comboEffect" role="status"></small></div>
   <div id="mobileControls" class="mobile-controls hidden">
     <div id="joystick" class="joystick" aria-label="Bewegen"><div id="joystickKnob" class="joystick-knob"></div></div>
     <button id="fireBtn" class="fire-button" aria-label="Schießen"><span aria-hidden="true">◎</span></button>
@@ -98,12 +99,12 @@
       <p id="careerStatus" role="status" aria-live="polite"></p>
     </div>
   </section>
-  <section id="levelsScreen" class="screen panel-screen hidden"><div class="panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><span class="eyebrow">MISSIONEN</span></div><h2>WÄHLE DEINE <em>KARTE.</em></h2><p class="panel-subtitle">30 Levels pro Karte. Besiege den Boss in Level 30, um die nächste Karte freizuschalten.</p><div id="mapGrid" class="map-grid"></div><h3 id="mapTitle" class="section-heading">GRASLAND</h3><div id="levelGrid" class="level-grid"></div></div></section>
+  <section id="levelsScreen" class="screen panel-screen hidden"><div class="panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><span class="eyebrow">MISSIONEN</span></div><h2>WÄHLE DEINE <em>KARTE.</em></h2><p class="panel-subtitle">30 Levels pro Karte. Besiege den Boss in Level 30, um die nächste Karte freizuschalten.</p><div id="mapGrid" class="map-grid"></div><h3 id="mapTitle" class="section-heading">GRASLAND</h3><p id="mapMechanic" class="map-mechanic"></p><div id="levelGrid" class="level-grid"></div></div></section>
   <section id="shopScreen" class="screen panel-screen hidden"><div class="panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><nav id="shopPager" class="menu-pager hidden" aria-label="Shop-Seiten">
       <button id="shopPrev" type="button" aria-label="Vorherige Seite">‹</button>
       <span id="shopPage" aria-live="polite"></span>
       <button id="shopNext" type="button" aria-label="Nächste Seite">›</button>
-    </nav><div class="menu-coins"><span class="coin-icon">◆</span><span id="shopCoins">0</span></div></div><h2 id="shopTitle">RÜSTE DICH <em>AUF.</em></h2><p id="shopHint" class="panel-subtitle">Monster lassen XP und Münzen fallen. XP-Stufen geben Upgrade-Punkte.</p><div class="shop-status"><span id="shopXp">XP 1 · 0/60</span><span id="shopPoints">0 UPGRADE-PUNKTE</span></div><div id="shopTabs" class="shop-tabs"><button data-tab="upgrades" class="selected">UPGRADES</button><button data-tab="weapons">WAFFEN</button><button data-tab="perks">PERKS</button><button data-tab="skins">SKINS</button></div><div id="shopGrid" class="shop-grid"></div></div></section>
+    </nav><div class="menu-coins"><span class="coin-icon">◆</span><span id="shopCoins">0</span></div></div><h2 id="shopTitle">RÜSTE DICH <em>AUF.</em></h2><p id="shopHint" class="panel-subtitle">Monster lassen XP und Münzen fallen. XP-Stufen geben Upgrade-Punkte.</p><div class="shop-status"><span id="shopXp">XP 1 · 0/60</span><span id="shopPoints">0 UPGRADE-PUNKTE</span></div><div id="shopTabs" class="shop-tabs"><button data-tab="upgrades" class="selected">UPGRADES</button><button data-tab="weapons">WAFFEN</button><button data-tab="perks">PERKS</button><button data-tab="skins">SKINS</button></div><details id="shopSynergyPanel" class="shop-synergies hidden"><summary id="shopSynergyLabel">Aktive Synergien</summary><ul id="shopSynergies"></ul></details><div id="shopGrid" class="shop-grid"></div></div></section>
   <section id="settingsScreen" class="screen panel-screen hidden"><div class="panel settings-panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><div id="settingsActions" class="settings-actions"><button id="tutorialAgainBtn" type="button" class="secondary-button">TUTORIAL STARTEN</button></div></div><h2>EINSTELL<em>UNGEN.</em></h2><div id="settingsTabs" class="settings-tabs" role="tablist" aria-label="Einstellungen"><button type="button" data-settings-tab="sound" role="tab">TON</button><button type="button" data-settings-tab="graphics" role="tab">GRAFIK</button><button type="button" data-settings-tab="mobile" role="tab">HANDY-STEUERUNG</button><button type="button" data-settings-tab="keyboard" role="tab">PC-STEUERUNG</button><button id="settingsBackupTab" type="button" data-settings-tab="backup" role="tab">SPIELSTAND</button></div><div id="settingsGrid" class="settings-grid"></div><div id="backupPanel" class="backup-panel hidden"><h3>LOKALER SPIELSTAND</h3><p id="storageStatus" class="backup-status" role="status" aria-live="polite">Fortschritt wird automatisch in diesem Browser gespeichert.</p><p>Für einen Browser- oder Gerätewechsel hier eine Sicherung herunterladen. Gelöschte Browserdaten oder private Tabs können den lokalen Spielstand entfernen.</p><div class="backup-actions"><button id="saveExportBtn" type="button" class="secondary-button">SICHERUNG HERUNTERLADEN <span>↓</span></button><button id="saveImportBtn" type="button" class="secondary-button">DATEI AUSWÄHLEN <span>↑</span></button></div><input id="saveFileInput" type="file" accept=".json,application/json" class="hidden"><div id="savePreview" class="save-preview hidden"></div><button id="saveRestoreBtn" type="button" class="primary-button hidden">DIESEN STAND WIEDERHERSTELLEN <span>✓</span></button><button id="saveUndoBtn" type="button" class="secondary-button hidden">LETZTEN STAND ZURÜCKHOLEN <span>↶</span></button><p id="saveStatus" class="backup-status" role="status" aria-live="polite"></p></div></div></section>
   <section id="adminScreen" class="screen panel-screen hidden"><div class="panel admin-panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><span class="eyebrow">TESTBEREICH</span></div><h2>ADMIN<em>-LABOR.</em></h2><p class="panel-subtitle">Das lokale Testprofil hat alle Karten, Waffen und Skins. Dein normaler Spielstand bleibt getrennt.</p><button id="adminProfileBtn" type="button" class="primary-button">ADMIN-PROFIL AKTIVIEREN <span>∞</span></button><div class="admin-grid"><label class="admin-option"><span><strong>UNVERWUNDBAR</strong><small>Im Admin-Profil keinen Schaden nehmen</small></span><input id="adminInvincible" type="checkbox"></label><label class="admin-option"><span><strong>EIN TREFFER</strong><small>Monster mit einem Treffer besiegen</small></span><input id="adminOneHit" type="checkbox"></label><label class="admin-option"><span><strong>MONSTERTEMPO</strong><small>Bewegung der Gegner</small></span><input id="adminEnemySpeed" type="range" min="50" max="150" step="10" value="100"><output id="adminEnemySpeedValue">100%</output></label><label class="admin-option"><span><strong>SPAWNRATE</strong><small>Abstand zwischen neuen Gegnern</small></span><input id="adminSpawnRate" type="range" min="50" max="200" step="10" value="100"><output id="adminSpawnRateValue">100%</output></label></div><p id="adminStatus" class="panel-subtitle" role="status" aria-live="polite">Diese Regler wirken nur im Admin-Profil.</p></div></section>
   <section id="tutorialScreen" class="screen tutorial-screen hidden" aria-labelledby="tutorialTitle">
@@ -125,6 +126,8 @@
     <div class="modal pause-modal">
       <h2 id="pauseTitle">PAUSE.</h2>
       <p id="pauseHint" class="panel-subtitle"></p>
+      <p id="pauseRunStats" class="run-summary"></p>
+      <p id="pauseRunSummary" class="run-summary"></p>
       <div id="waveChoices" class="wave-choices hidden">
         <h3>Nächste Welle wählen</h3>
         <div class="wave-choice-grid">
@@ -136,13 +139,13 @@
       <button id="resumeBtn" class="primary-button">WEITERSPIELEN</button>
       <div class="pause-actions">
         <button id="restartBtn" class="secondary-button">LEVEL NEU STARTEN</button>
-        <button id="settingsFromPause" class="secondary-button">EINSTELLUNGEN ⚙</button>
+        <button id="settingsFromPause" class="secondary-button">EINSTELLUNGEN</button>
         <button id="shopFromPause" class="secondary-button">UPGRADES & SKINS ✦</button>
         <button id="menuFromPause" class="secondary-button">ZUM MENÜ</button>
       </div>
     </div>
   </section>
-  <section id="resultScreen" class="screen overlay-screen hidden"><div class="modal result-modal"><span id="resultKicker" class="eyebrow">MISSION ABGESCHLOSSEN</span><h2 id="resultTitle">SIEG<span class="title-dot">.</span></h2><p id="resultText"></p><div class="result-stats"><div><span>ELIMINIERUNGEN</span><strong id="resultKills">0</strong></div><div><span>MÜNZEN</span><strong id="resultCoins">0</strong></div><div><span>XP</span><strong id="resultXp">0</strong></div></div><button id="resultPrimary" class="primary-button">NÄCHSTES LEVEL <span>↗</span></button><button id="resultShop" class="secondary-button">UPGRADES & SKINS <span>✦</span></button><button id="resultMenu" class="text-button">ZUM MENÜ</button></div></section>
+  <section id="resultScreen" class="screen overlay-screen hidden"><div class="modal result-modal"><span id="resultKicker" class="eyebrow">MISSION ABGESCHLOSSEN</span><h2 id="resultTitle">SIEG<span class="title-dot">.</span></h2><p id="resultText"></p><div class="result-stats"><div><span>KILLS</span><strong id="resultKills">0</strong></div><div><span>MÜNZEN</span><strong id="resultCoins">0</strong></div><div><span>XP</span><strong id="resultXp">0</strong></div><div><span>BESTE SERIE</span><strong id="resultCombo">0</strong></div></div><p id="resultSummary" class="run-summary"></p><button id="resultPrimary" class="primary-button">NÄCHSTES LEVEL <span>↗</span></button><button id="resultShop" class="secondary-button">UPGRADES & SKINS <span>✦</span></button><button id="resultMenu" class="text-button">ZUM MENÜ</button></div></section>
   <section id="updatesScreen" class="screen updates-screen hidden" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
     <div class="updates-card">
       <header class="updates-header">
@@ -150,7 +153,12 @@
         <button id="updatesClose" class="updates-close" type="button" aria-label="Update-Anzeige schließen">×</button>
       </header>
       <!-- Keep the archive in release order, newest first. -->
-      <ul class="updates-list" data-patch="Kompaktes Tutorial" data-date="30.11.2026">
+      <ul class="updates-list" data-patch="v25 · Nachtgarten und Synergien" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Kampf &amp; Ausrüstung</strong><ul class="update-points"><li>Sechs Synergien, Nachladestreifen und Magnetimpuls</li><li>Zielhilfe und kontrastreiche Gefahrenzonen</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Nachtgarten &amp; Karten</strong><ul class="update-points"><li>Wochenmutatoren mit eigener Liste</li><li>Karteneffekte und kompakte Laufübersicht</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-magazine.svg" width="48" height="48" alt=""><div><strong>Spielstände &amp; Geister</strong><ul class="update-points"><li>Alte Spielstände werden übernommen</li><li>Klarere Meldungen bei ungültigen Dateien</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Kompaktes Tutorial" data-date="30.11.2026">
         <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Mehr Platz im Training</strong><ul class="update-points"><li>Schmale Hinweisleiste mit kurzen Anweisungen</li></ul></div></li>
       </ul>
       <ul class="updates-list hidden" data-patch="Safari-Zoomschutz" data-date="30.11.2026">
@@ -200,7 +208,10 @@
         <div><span id="raceWeek" class="eyebrow"></span><h2 id="raceTitle">BESTENLISTE</h2></div>
         <div class="race-header-actions"><button id="raceStart" class="race-button race-primary" type="button">Nachtgarten starten</button><button id="raceBack" class="race-button" type="button">Zum Menü</button></div>
       </header>
-      <p class="race-intro">Nachtgarten · Mehr geschaffte Wellen gewinnen. Gleichstand: schnellere Zeit.</p>
+      <div class="race-rules">
+        <label>Wettbewerb <select id="raceMode" class="race-button"><option value="standard">Standard</option><option id="raceWeeklyName" value="weekly">Wochenmutator</option></select></label>
+        <p id="raceRule" class="race-intro"></p>
+      </div>
       <div class="race-columns">
         <div class="race-scores">
           <h3>Diese Woche</h3>
@@ -285,7 +296,7 @@
     <p>Drehe dein Gerät, um weiterzuspielen.</p>
   </div>
 </main>
-<script src="core.js" defer></script><script src="game.js" defer></script>
+<script src="core.js?v=25" defer></script><script src="game.js?v=25" defer></script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
 </body>
 </html>

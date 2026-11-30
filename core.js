@@ -7,6 +7,8 @@
   'use strict';
 
   const LEVELS_PER_MAP = 30;
+  const SAVE_SCHEMA = 1;
+  const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const MAPS = [
     {id:'grass',name:'GRASLAND',subtitle:'Wind über grünen Hügeln',ground:'#183c36',tile:'#245346',line:'#6ebc8550',accent:'#8de5a4',cover:'#466e43',edge:'#97ba77',boss:'DORNENKÖNIG'},
     {id:'desert',name:'WÜSTE',subtitle:'Ruinen im heißen Sand',ground:'#564333',tile:'#73583b',line:'#ddae6750',accent:'#ffd58b',cover:'#8b6841',edge:'#e7b06c',boss:'SANDKOLOSS'},
@@ -16,10 +18,30 @@
     {id:'neon',name:'NEONRUINEN',subtitle:'Die letzte Arena',ground:'#1d253c',tile:'#273651',line:'#7589f050',accent:'#a3b2ff',cover:'#3e4b70',edge:'#a7aaf5',boss:'NACHTTITAN'}
   ];
   const MAX_LEVEL = MAPS.length * LEVELS_PER_MAP;
+  const ENVIRONMENTS = {
+    grass:{name:'Deckungsgras',detail:'Nahe an Deckung läufst du 8 % schneller.',when:'cover',move:1.08},
+    desert:{name:'Rückenwind',detail:'Abseits von Deckung fliegen deine Salven 10 % schneller.',when:'open',shotSpeed:1.10},
+    grave:{name:'Grabnebel',detail:'Fernkampfmonster erfassen dich erst aus 12 % kürzerer Distanz.',enemyRange:466},
+    volcano:{name:'Glutstein',detail:'Nahe an Deckung richten deine Salven 12 % mehr Schaden an.',when:'cover',damage:1.12},
+    frost:{name:'Glatteis',detail:'Auf den markierten Eisfeldern läufst du 10 % schneller.',when:'tile',move:1.10},
+    neon:{name:'Leitbahnen',detail:'Auf markierten Feldern ist dein Sammelradius um 30 größer.',when:'tile',magnet:30}
+  };
+  const ENV_TILE = 104;
+  function environmentZone(id,column,row){
+    return (id==='frost'||id==='neon')&&(column+row*2)%7===(id==='frost'?2:4);
+  }
+  function environmentAt(id,x,y,nearCover){
+    const environment=ENVIRONMENTS[id];
+    if(!environment)return null;
+    if(environment.when==='cover'&&!nearCover||environment.when==='open'&&nearCover)return null;
+    if(environment.when==='tile'&&!environmentZone(id,Math.floor(x/ENV_TILE),Math.floor(y/ENV_TILE)))return null;
+    return environment;
+  }
   const TUTORIAL_REWARD = 300;
   const COMBAT={magazineSize:5,reloadSeconds:1.8,normalIntervalScale:1.5,minNormalInterval:.24,rapidIntervalMultiplier:.75,minRapidInterval:.20,rapidDuration:4};
-  const UPDATE_ID='2026-11-30-compact-tutorial';
+  const UPDATE_ID='v25';
   function freshMagazine(){return{ammo:COMBAT.magazineSize,reloadTimer:0};}
+  function reloadProgress(remaining){return clamp(1-remaining/COMBAT.reloadSeconds,0,1);}
   const ENDLESS_MAP={id:'garden',name:'NACHTGARTEN',subtitle:'Glasruinen unter ewiger Nacht',ground:'#102d2b',tile:'#1c423b',line:'#397d7945',accent:'#d6b879',cover:'#31594b',edge:'#91bbaa',boss:'GLASWURZEL'};
   const ENDLESS={bossEvery:5,maxActiveEnemies:18,startCoins:0,startHp:100,enemyUnlocks:{zombie:1,skeleton:2,ghoul:3,wraith:6,golem:8,demon:11},
     bossAttacks:{fanShots:5,fanSpread:.18,fanSpeed:290,fanSlow:.8,fanWarnRadius:340,fanWarnAngle:.52,bedOffsets:[-115,0,115],bedRadius:55,bedDamage:1.1},
@@ -46,7 +68,18 @@
     return {count, until:now + COMBO_WINDOW, milestone:count % 5 === 0 ? count : 0};
   }
 
-  const RACE = {format:'stickman-siege-ghost', sampleSeconds:.5, maxSamples:3601, maxSplits:250, maxEntries:10, maxFileBytes:96000};
+  const WEEKLY_MUTATORS = [
+    {id:'glass',name:'Glas-Kanone',detail:'65 Leben · +25 % Salvenschaden',maxHp:65,weaponDamage:1.25},
+    {id:'adrenaline',name:'Adrenalin',detail:'15 % schneller laufen · 15 % mehr erlittener Schaden',move:1.15,damageTaken:1.15},
+    {id:'perk-focus',name:'Perk-Fokus',detail:'Start mit Autopfeilen · +25 % Perkschaden · −10 % Salvenschaden',startPerk:'arrows',perkDamage:1.25,weaponDamage:.9}
+  ];
+  const STANDARD_RACE = {id:'standard',name:'Standard'};
+  function weeklyMutator(week=raceWeek()){
+    const rotation=WEEKLY_MUTATORS.length;
+    const index=Math.floor((Date.parse(week)-Date.UTC(2026,10,30))/604800000);
+    return WEEKLY_MUTATORS[((index%rotation)+rotation)%rotation];
+  }
+  const RACE = {format:'stickman-siege-ghost', version:2, sampleSeconds:.5, maxSamples:3601, maxSplits:250, maxEntries:10, maxFileBytes:96000};
   function raceWeek(now = Date.now()) {
     const monday = new Date(now);
     monday.setUTCHours(0,0,0,0);
@@ -59,20 +92,30 @@
       : 'Gast';
   }
   function readGhost(data, week) {
-    const invalid = 'Ungültige Geisterdatei.';
-    if (!data || data.format !== RACE.format || data.version !== 1 ||
-        typeof data.id !== 'string' || !/^[a-z0-9-]{8,48}$/.test(data.id)) throw new Error(invalid);
+    if (!isRecord(data) || data.format !== RACE.format || (data.version !== 1&&data.version !== RACE.version) ||
+        typeof data.id !== 'string' || !/^[a-z0-9-]{8,48}$/.test(data.id) ||
+        typeof data.name !== 'string' || data.name.length > 100 ||
+        typeof data.week !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.week) ||
+        !Number.isFinite(Date.parse(data.week)) || raceWeek(Date.parse(data.week)) !== data.week) {
+      throw new Error('Ungültige Geisterdatei. Laufdaten fehlen oder haben ein falsches Format.');
+    }
     if (data.week !== week) throw new Error('Dieser Lauf gehört zu einer anderen Woche.');
+    const mutator=data.version===1?'standard':data.mutator;
+    if(mutator!=='standard'&&mutator!==weeklyMutator(week).id)throw new Error('Der Wochenmutator passt nicht zu diesem Lauf.');
     const {wave, ticks, splits, path} = data;
     if (!Number.isSafeInteger(wave) || wave < 1 || wave > 1e9 ||
-        !Number.isSafeInteger(ticks) || ticks < 1 || ticks > 1e9 ||
+        !Number.isSafeInteger(ticks) || ticks < wave || ticks > 1e9 ||
         !Array.isArray(splits) || splits.length !== Math.min(wave,RACE.maxSplits) ||
-        !splits.every((t,i)=>Number.isSafeInteger(t) && t > (splits[i-1] || 0) && t <= ticks) ||
-        (wave <= RACE.maxSplits && splits.at(-1) !== ticks) ||
-        !Array.isArray(path) || path.length < 2 || path.length % 2 ||
+        !Array.from(splits).every((t,i)=>Number.isSafeInteger(t) && t > (splits[i-1] || 0) && t <= ticks) ||
+        (wave <= RACE.maxSplits ? splits.at(-1) !== ticks : ticks-splits.at(-1)<wave-splits.length)) {
+      throw new Error('Ungültige Geisterdatei. Wellen und Zwischenzeiten passen nicht zusammen.');
+    }
+    if (!Array.isArray(path) || path.length < 2 || path.length % 2 ||
         path.length > Math.min(RACE.maxSamples,1 + Math.floor(ticks / 5)) * 2 ||
-        !path.every(n=>Number.isInteger(n) && n >= 0 && n <= 2200)) throw new Error(invalid);
-    return {format:RACE.format,version:1,id:data.id,week,name:raceName(data.name),wave,ticks,splits:[...splits],path:[...path]};
+        !Array.from(path).every(n=>Number.isInteger(n) && n >= 0 && n <= 2200)) {
+      throw new Error('Ungültige Geisterdatei. Die Bewegungsspur ist beschädigt.');
+    }
+    return {format:RACE.format,version:RACE.version,id:data.id,week,mutator,name:raceName(data.name),wave,ticks,splits:[...splits],path:[...path]};
   }
   function rankGhosts(entries) {
     const unique = new Map();
@@ -127,6 +170,22 @@
     {id:'footballs',icon:'◉',name:'BALLHAGEL',desc:'Schießt springende Fußbälle.',cost:1550,interval:1.8},
     {id:'orb',icon:'◈',name:'SCHUTZORB',desc:'Kreist um dich und trifft Monster.',cost:1900,interval:0}
   ];
+  const SYNERGIES = [
+    {id:'piercing',weapon:'bow',perk:'arrows',name:'Doppelte Spitze',detail:'Bogen und Autopfeile durchdringen einen zusätzlichen Gegner.',shot:{pierce:1},auto:true},
+    {id:'shatter',weapon:'brick',perk:'bricks',name:'Splitterregen',detail:'Ziegel beider Quellen haben 18 mehr Explosionsradius.',shot:{splash:18},auto:true},
+    {id:'rebound',weapon:'football',perk:'footballs',name:'Abpraller',detail:'Bälle prallen einmal zusätzlich ab.',shot:{bounce:1},auto:true},
+    {id:'slow',weapon:'shotgun',perk:'orb',name:'Frostschrot',detail:'Schrot verlangsamt kurz getroffene Monster.',shot:{slow:.65}},
+    {id:'chain',weapon:'rifle',perk:'orb',name:'Kettenfunke',detail:'Der erste Treffer eines Gewehrprojektils kann auf einen nahen Gegner überspringen.',shot:{chain:.32}},
+    {id:'magnet',weapon:'pistol',perk:'orb',name:'Sammelfeld',detail:'Der Blaster und der Orb erhöhen den Sammelradius um 35.',magnet:35}
+  ];
+  function activeSynergies(save){
+    return SYNERGIES.filter(rule=>save.weapons.includes(rule.weapon)&&save.perks.includes(rule.perk));
+  }
+  function synergyShot(save,id,isPerk=false){
+    return SYNERGIES.find(rule=>isPerk
+      ? rule.auto&&rule.perk===id&&save.weapons.includes(rule.weapon)
+      : rule.weapon===id&&save.perks.includes(rule.perk))?.shot;
+  }
   const SKINS = [
     {id:'soldier',name:'SIEGE',cost:0,body:'#e6f9f8',accent:'#59e9e5',attack:'Pulsfeuer',power:'normal'},
     {id:'spider',name:'SPIDER-MAN',cost:2200,body:'#ec514d',accent:'#4b88ed',attack:'Netzschuss',power:'web'},
@@ -159,7 +218,11 @@
   function pointCost(level){return 1+Math.floor(level/2);}
   function weaponInterval(weapon,rateLevel,rapid){const normal=Math.max(COMBAT.minNormalInterval,weapon.rate*COMBAT.normalIntervalScale*Math.pow(.9,rateLevel));return rapid?Math.max(COMBAT.minRapidInterval,normal*COMBAT.rapidIntervalMultiplier):normal;}
   function waveSize(info,wave){return info.boss&&wave===3?1:Math.min(7+Math.floor(info.local*.44)+info.mapIndex*2+wave*3,28);}
-  const finiteInt=(value,fallback,min,max)=>Number.isFinite(Number(value))?clamp(Math.floor(Number(value)),min,max):fallback;
+  function finiteInt(value,fallback,min,max){
+    if(typeof value!=='number'&&(typeof value!=='string'||!value.trim()))return fallback;
+    const number=Number(value);
+    return Number.isFinite(number)?clamp(Math.floor(number),min,max):fallback;
+  }
   const LOOK_PARTS=['head','body','arms','legs'];
   const SKIN_COLORS={head:'#b7fff1',body:'#78e4d7',arms:'#94f0e0',legs:'#63bfc9'};
   const LOOK_ITEMS={
@@ -294,37 +357,48 @@
     return {...save,career,looks,coins:Math.min(save.coins+(tier.coins||0),999999999)};
   }
   function defaultSave(){
-    return {coins:0,unlocked:1,best:0,xp:0,xpLevel:1,skillPoints:0,
+    return {schemaVersion:SAVE_SCHEMA,coins:0,unlocked:1,best:0,xp:0,xpLevel:1,skillPoints:0,
       upgrades:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),
       ownedSkins:['soldier'],skin:'soldier',ownedWeapons:['pistol'],weapons:['pistol'],ownedPerks:[],perks:[],tutorialDone:false,tutorialSkipped:false,tutorialRewardClaimed:false,
       looks:sanitizeLooks(),career:sanitizeCareer(),
-      settings:{master:70,music:38,sfx:75,particles:75,shake:65,menuMotion:1,reducedMotion:0,joyX:6,joyY:7,fireX:6,fireY:8,joyRadius:33,joyDeadzone:18,keys:{up:'w',down:'s',left:'a',right:'d',fire:' ',pause:'p'}}};
+      settings:{master:70,music:38,sfx:75,particles:75,shake:65,menuMotion:1,reducedMotion:0,highContrast:0,aimAssist:1,joyX:6,joyY:7,fireX:6,fireY:8,joyRadius:33,joyDeadzone:18,keys:{up:'w',down:'s',left:'a',right:'d',fire:' ',pause:'p'}}};
   }
   function sanitizeSave(raw){
-    const d=defaultSave(),s=raw&&typeof raw==='object'?raw:{};
-    const settings=s.settings&&typeof s.settings==='object'?s.settings:{};
+    const d=defaultSave(),s=isRecord(raw)?raw:{};
+    const settings=isRecord(s.settings)?s.settings:{};
     const validIds=(list,defs)=>Array.isArray(list)?[...new Set(list.filter(id=>defs.some(d=>d.id===id)))]:[];
     const ownedSkins=[...new Set(['soldier',...validIds(s.ownedSkins,SKINS)])];
     const ownedWeapons=[...new Set(['pistol',...validIds(s.ownedWeapons,WEAPONS)])];
     const ownedPerks=validIds(s.ownedPerks,PERKS);
+    const weapons=validIds(s.weapons,WEAPONS).filter(id=>ownedWeapons.includes(id)).slice(0,3);
     const keys={...d.settings.keys};
     for(const id of Object.keys(keys))if(typeof settings.keys?.[id]==='string'&&settings.keys[id].length<=16&&settings.keys[id])keys[id]=settings.keys[id].toLowerCase();
     return {
+      schemaVersion:SAVE_SCHEMA,
       coins:finiteInt(s.coins,0,0,999999999),unlocked:finiteInt(s.unlocked,1,1,MAX_LEVEL),best:finiteInt(s.best,0,0,MAX_LEVEL),
       xp:finiteInt(s.xp,0,0,999999999),xpLevel:finiteInt(s.xpLevel,1,1,999),skillPoints:finiteInt(s.skillPoints,0,0,99999),
       upgrades:Object.fromEntries(UPGRADES.map(u=>[u.id,finiteInt(s.upgrades?.[u.id],0,0,u.max)])),
       ownedSkins,skin:ownedSkins.includes(s.skin)?s.skin:'soldier',ownedWeapons,
-      weapons:validIds(s.weapons,WEAPONS).filter(id=>ownedWeapons.includes(id)).slice(0,3).length?validIds(s.weapons,WEAPONS).filter(id=>ownedWeapons.includes(id)).slice(0,3):['pistol'],
+      weapons:weapons.length?weapons:['pistol'],
       ownedPerks,perks:validIds(s.perks,PERKS).filter(id=>ownedPerks.includes(id)).slice(0,2),
       looks:sanitizeLooks(s.looks),career:sanitizeCareer(s.career),
-      tutorialDone:!!s.tutorialDone,tutorialSkipped:!!s.tutorialSkipped,tutorialRewardClaimed:!!s.tutorialRewardClaimed,
+      tutorialDone:s.tutorialDone===true,tutorialSkipped:s.tutorialSkipped===true,tutorialRewardClaimed:s.tutorialRewardClaimed===true,
       settings:{master:finiteInt(settings.master,d.settings.master,0,100),music:finiteInt(settings.music,d.settings.music,0,100),sfx:finiteInt(settings.sfx,d.settings.sfx,0,100),
         particles:finiteInt(settings.particles,d.settings.particles,0,100),shake:finiteInt(settings.shake,d.settings.shake,0,100),menuMotion:finiteInt(settings.menuMotion,d.settings.menuMotion,0,1),
         reducedMotion:finiteInt(settings.reducedMotion,d.settings.reducedMotion,0,1),
+        highContrast:finiteInt(settings.highContrast,d.settings.highContrast,0,1),
+        aimAssist:finiteInt(settings.aimAssist,d.settings.aimAssist,0,1),
         joyX:finiteInt(settings.joyX,d.settings.joyX,1,36),joyY:finiteInt(settings.joyY,d.settings.joyY,1,36),
         joyRadius:finiteInt(settings.joyRadius,d.settings.joyRadius,18,35),joyDeadzone:finiteInt(settings.joyDeadzone,d.settings.joyDeadzone,0,40),
         fireX:finiteInt(settings.fireX,d.settings.fireX,1,36),fireY:finiteInt(settings.fireY,d.settings.fireY,1,36),keys}
     };
+  }
+  function migrateSave(raw){
+    if(!isRecord(raw))throw new Error('Der Spielstand ist beschädigt.');
+    if(Object.hasOwn(raw,'schemaVersion')&&raw.schemaVersion!==SAVE_SCHEMA){
+      throw new Error('Diese Spielstand-Version wird hier nicht unterstützt.');
+    }
+    return sanitizeSave(raw);
   }
   function adminSave(){
     const s=defaultSave();s.coins=999999999;s.unlocked=MAX_LEVEL;s.best=MAX_LEVEL;s.xpLevel=999;s.skillPoints=99999;
@@ -346,10 +420,13 @@
   const BACKUP_FORMAT='stickman-siege-save';
   function createBackup(save){return {format:BACKUP_FORMAT,version:1,save:sanitizeSave(save)};}
   function readBackup(data){
-    if(!data||typeof data!=='object'||data.format!==BACKUP_FORMAT||data.version!==1)throw new Error('Das ist keine unterstützte Stickman-Siege-Sicherung.');
+    if(!isRecord(data)||data.format!==BACKUP_FORMAT||data.version!==1)throw new Error('Das ist keine unterstützte Stickman-Siege-Sicherung.');
     const s=data.save;
-    if(!s||typeof s!=='object'||!Number.isFinite(s.coins)||!Number.isFinite(s.unlocked)||!s.upgrades||typeof s.upgrades!=='object'||!Array.isArray(s.ownedWeapons)||!Array.isArray(s.ownedSkins)||!s.settings||typeof s.settings!=='object')throw new Error('Die Sicherungsdatei ist unvollständig oder beschädigt.');
-    return sanitizeSave(s);
+    if(!isRecord(s)||!Number.isFinite(s.coins)||!Number.isFinite(s.unlocked)||
+      !isRecord(s.upgrades)||!Array.isArray(s.ownedWeapons)||!Array.isArray(s.ownedSkins)||!isRecord(s.settings)){
+      throw new Error('Die Sicherungsdatei ist unvollständig oder beschädigt.');
+    }
+    return migrateSave(s);
   }
-  return {LEVELS_PER_MAP,MAPS,MAX_LEVEL,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,WAVE_MODIFIERS,waveModifier,COMBO_WINDOW,advanceCombo,RACE,raceWeek,raceName,readGhost,rankGhosts,ghostPosition,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SKINS,POWERUPS,BOSS_PATTERNS,LOOK_PARTS,LOOK_ITEMS,SLOT_PRICES,freshSkin,sanitizeSkin,sanitizeLooks,unlockLook,joystickVector,QUESTS,SIEGE_PASS,sanitizeCareer,questProgress,questClaims,claimQuest,claimPass,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
+  return {SAVE_SCHEMA,migrateSave,LEVELS_PER_MAP,MAPS,MAX_LEVEL,ENVIRONMENTS,ENV_TILE,environmentZone,environmentAt,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,reloadProgress,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,WAVE_MODIFIERS,waveModifier,COMBO_WINDOW,advanceCombo,RACE,raceWeek,WEEKLY_MUTATORS,STANDARD_RACE,weeklyMutator,raceName,readGhost,rankGhosts,ghostPosition,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SYNERGIES,activeSynergies,synergyShot,SKINS,POWERUPS,BOSS_PATTERNS,LOOK_PARTS,LOOK_ITEMS,SLOT_PRICES,freshSkin,sanitizeSkin,sanitizeLooks,unlockLook,joystickVector,QUESTS,SIEGE_PASS,sanitizeCareer,questProgress,questClaims,claimQuest,claimPass,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
 });
