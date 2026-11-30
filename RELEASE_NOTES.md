@@ -1,10 +1,9 @@
-# Stickman Siege v12
+## Nachtgarten und Kampf-Balance
 
-Neue Funktionen aus der Ideen- und Richter-Runde:
+- Neuer Nachtgarten mit endlosen Wellen, eigenem Boss und rundeninternen Upgrades.
+- Fünf Salven pro Magazin. Automatisches Nachladen nach der letzten Salve.
+- Längere Schusspausen und begrenztes Dauerfeuer. Die Update-Übersicht lässt sich direkt schließen.
 
-- Seltene Elite-Monster erscheinen ab Level 5 in regulären Wellen. Pro Welle höchstens eines; Goldring und Markierung heben es hervor. Nach dem Sieg fällt genau ein Powerup zusätzlich zu Münzen und XP.
-- Ein Beute-Kompass am Spielfeldrand zeigt Richtung und Symbol eines Powerups außerhalb der Ansicht. Nach Einsammeln oder Ablauf verschwindet er.
-- Bosskampf und Tutorial enthalten keine Elite-Monster. Auf dem Handy ist keine neue Taste nötig.
-- 21 automatische Tests bestanden; Browseransichten bei 568 × 320 und 667 × 300 Pixeln geprüft.
+**PC und Mac.** ZIP entpacken und `index.html` öffnen.
 
-Android und iOS: [Spiel im Browser öffnen](https://stickman-siege-2d-20261106.bestcurry2.chatgpt.site/) und zum Startbildschirm hinzufügen. Das ZIP enthält die Offline-Version für PC/Mac.
+**Android und iPhone.** Die aktuelle Web-App lässt sich über den Browser zum Startbildschirm hinzufügen. [Stickman Siege spielen](https://stickman-siege-2d-20261106.bestcurry2.chatgpt.site/)

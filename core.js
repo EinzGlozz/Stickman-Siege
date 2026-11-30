@@ -17,6 +17,19 @@
   ];
   const MAX_LEVEL = MAPS.length * LEVELS_PER_MAP;
   const TUTORIAL_REWARD = 300;
+  const COMBAT={magazineSize:5,reloadSeconds:1.8,normalIntervalScale:1.5,minNormalInterval:.24,rapidIntervalMultiplier:.75,minRapidInterval:.20,rapidDuration:4};
+  const UPDATE_ID='2026-11-29-five-shot-magazine';
+  function freshMagazine(){return{ammo:COMBAT.magazineSize,reloadTimer:0};}
+  const ENDLESS_MAP={id:'garden',name:'NACHTGARTEN',subtitle:'Glasruinen unter ewiger Nacht',ground:'#102d2b',tile:'#1c423b',line:'#397d7945',accent:'#d6b879',cover:'#31594b',edge:'#91bbaa',boss:'GLASWURZEL'};
+  const ENDLESS={bossEvery:5,maxActiveEnemies:18,startCoins:0,startHp:100,enemyUnlocks:{zombie:1,skeleton:2,ghoul:3,wraith:6,golem:8,demon:11},
+    bossAttacks:{fanShots:5,fanSpread:.18,fanSpeed:290,fanSlow:.8,fanWarnRadius:340,fanWarnAngle:.52,bedOffsets:[-115,0,115],bedRadius:55,bedDamage:1.1},
+    enemiesPerWave:w=>w%ENDLESS.bossEvery===0?1:Math.min(8+2*(w-1),32),
+    spawnInterval:w=>Math.max(.42,.70-.012*(w-1)),
+    hpScale:w=>1+.075*(w-1),damageScale:w=>Math.min(1+.035*(w-1),1.8),
+    speedScale:w=>Math.min(1+.018*(w-1),1.3),bossHpScale:w=>Math.min(1+.16*(w/5-1),2.2)};
+  function endlessInfo(wave){const w=Number.isFinite(Number(wave))?Math.max(1,Math.floor(Number(wave))):1;return{global:1,mapIndex:0,local:w,map:ENDLESS_MAP,boss:w%ENDLESS.bossEvery===0};}
+  function createEndlessSave(settings){const s=defaultSave();s.settings=settings;s.coins=ENDLESS.startCoins;s.tutorialDone=true;return s;}
+  function sanitizeEndlessRecord(raw){const s=raw&&typeof raw==='object'?raw:{};return{wave:finiteInt(s.wave,0,0,1000000000),seconds:finiteInt(s.seconds,0,0,1000000000),kills:finiteInt(s.kills,0,0,1000000000)};}
 
   const UPGRADES = [
     {id:'damage',icon:'✷',name:'SCHADEN',desc:'Mehr Schaden pro Treffer.',base:90,max:10},
@@ -42,7 +55,8 @@
     grave:{normal:'GEISTERSICHEL',super:'GRABRUF',normalWarn:.72,superWarn:1.05},
     volcano:{normal:'LAVAKUGEL',super:'ERUPTION',normalWarn:.78,superWarn:1.1},
     frost:{normal:'EISSPLITTER',super:'FROSTNOVA',normalWarn:.72,superWarn:1.05},
-    neon:{normal:'ENERGIESTRAHL',super:'KREUZBLITZ',normalWarn:.8,superWarn:1.1}
+    neon:{normal:'ENERGIESTRAHL',super:'KREUZBLITZ',normalWarn:.8,superWarn:1.1},
+    garden:{normal:'GLASSAAT',super:'WURZELBEETE',normalWarn:.85,superWarn:1.25}
   };
   const PERKS = [
     {id:'arrows',icon:'➶',name:'AUTOPFEILE',desc:'Schießt selbstständig auf Monster.',cost:900,interval:1.35},
@@ -61,7 +75,7 @@
     {id:'ninja',name:'SCHATTENNINJA',cost:5200,body:'#56557c',accent:'#ba7df7',attack:'Schattenklinge',power:'shadow'}
   ];
   const POWERUPS = [
-    {id:'rapid',icon:'⚡',name:'DAUERFEUER',color:'#ffda76',duration:4},
+    {id:'rapid',icon:'⚡',name:'DAUERFEUER',color:'#ffda76',duration:COMBAT.rapidDuration},
     {id:'invincible',icon:'◆',name:'UNSTERBLICH',color:'#87f9ef',duration:5},
     {id:'double',icon:'✷',name:'DOPPELSCHADEN',color:'#ff9d8e',duration:7},
     {id:'magnet',icon:'◎',name:'SUPER-MAGNET',color:'#bca6ff',duration:8},
@@ -80,7 +94,7 @@
   function xpRequired(level){return Math.round(60+Math.pow(Math.max(0,level-1),1.35)*24);}
   function upgradeCost(upgrade,level){return Math.round(upgrade.base*Math.pow(1.52,level));}
   function pointCost(level){return 1+Math.floor(level/2);}
-  function weaponInterval(weapon,rateLevel,rapid){return rapid?0.085:Math.max(.12,weapon.rate*Math.pow(.9,rateLevel));}
+  function weaponInterval(weapon,rateLevel,rapid){const normal=Math.max(COMBAT.minNormalInterval,weapon.rate*COMBAT.normalIntervalScale*Math.pow(.9,rateLevel));return rapid?Math.max(COMBAT.minRapidInterval,normal*COMBAT.rapidIntervalMultiplier):normal;}
   function waveSize(info,wave){return info.boss&&wave===3?1:Math.min(7+Math.floor(info.local*.44)+info.mapIndex*2+wave*3,28);}
   const finiteInt=(value,fallback,min,max)=>Number.isFinite(Number(value))?clamp(Math.floor(Number(value)),min,max):fallback;
   function defaultSave(){
@@ -137,5 +151,5 @@
     if(!s||typeof s!=='object'||!Number.isFinite(s.coins)||!Number.isFinite(s.unlocked)||!s.upgrades||typeof s.upgrades!=='object'||!Array.isArray(s.ownedWeapons)||!Array.isArray(s.ownedSkins)||!s.settings||typeof s.settings!=='object')throw new Error('Die Sicherungsdatei ist unvollständig oder beschädigt.');
     return sanitizeSave(s);
   }
-  return {LEVELS_PER_MAP,MAPS,MAX_LEVEL,TUTORIAL_REWARD,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SKINS,POWERUPS,BOSS_PATTERNS,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
+  return {LEVELS_PER_MAP,MAPS,MAX_LEVEL,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SKINS,POWERUPS,BOSS_PATTERNS,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
 });
