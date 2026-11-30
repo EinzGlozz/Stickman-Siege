@@ -1,8 +1,8 @@
-## Aufträge und Siege Pass
+## Neue Figuren
 
-- Wochenaufträge und dauerhafte Meilensteine bringen Münzen und Passpunkte.
-- Kostenloser Siege Pass mit sechs Stufen, darunter Polarlicht und Nachleuchten.
-- Kampagne und Nachtgarten sind direkt vom aufgeräumten Startbildschirm erreichbar.
+- Überarbeiteter Stickman mit Visier, Ausrüstung und weicheren Laufbewegungen.
+- Erkennbare Silhouetten und Ausrüstung für Monster sowie eigene Boss-Kronen je Karte.
+- Die neuen Figuren erscheinen auch in der Vorschau des Skin-Studios.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 

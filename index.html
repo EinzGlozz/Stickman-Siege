@@ -76,7 +76,10 @@
         <button id="tutorialBtn" class="home-tool" type="button">Training</button>
       </footer>
     </div>
-    <div class="menu-figure" aria-hidden="true"><div class="figure-glow"></div><div class="figure-target target-one"></div><div class="figure-target target-two"></div><svg viewBox="0 0 280 390" fill="none"><path d="M42 326H268M65 304h190M98 279h148" stroke="#17415d" stroke-width="2"/><g class="menu-stickman"><circle cx="142" cy="68" r="27" stroke="#d8f4fc" stroke-width="8"/><path d="M142 97v126" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-back-arm" d="m142 138-54 40" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-front-arm" d="m142 138 67 17" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-back-leg" d="m142 223-56 91" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-front-leg" d="m142 223 54 96" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><g class="menu-weapon"><path d="m174 147 47-18 25 7-17 10-46 13" stroke="#52e7e5" stroke-width="7" stroke-linejoin="round"/><path d="M248 137h30" stroke="#f5ab62" stroke-width="5"/></g></g></svg></div>
+    <div class="menu-figure" aria-hidden="true">
+      <div class="figure-glow"></div><div class="figure-target target-one"></div><div class="figure-target target-two"></div>
+      <canvas id="menuHero" width="280" height="390"></canvas>
+    </div>
   </section>
   <section id="careerScreen" class="screen panel-screen hidden" aria-labelledby="careerTitle">
     <div class="career-panel">
@@ -133,7 +136,12 @@
         <button id="updatesClose" class="updates-close" type="button" aria-label="Update-Anzeige schließen">×</button>
       </header>
       <!-- Keep the archive in release order, newest first. -->
-      <ul class="updates-list" data-patch="Aufträge &amp; Siege Pass" data-date="30.11.2026">
+      <ul class="updates-list" data-patch="Neue Figuren" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Stickman im Einsatz</strong><ul class="update-points"><li>Neue Haltung, Ausrüstung und Laufbewegung</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Monster &amp; Bosse</strong><ul class="update-points"><li>Klar erkennbare Gegner und eigene Boss-Kronen pro Karte</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Skin-Studio</strong><ul class="update-points"><li>Neue Vorschau für eigene Skins</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Aufträge &amp; Siege Pass" data-date="30.11.2026">
         <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Aufträge</strong><ul class="update-points"><li>Wochenziele und dauerhafte Meilensteine</li></ul></div></li>
         <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Siege Pass</strong><ul class="update-points"><li>Sechs kostenlose Belohnungsstufen</li></ul></div></li>
         <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Aufgeräumter Start</strong><ul class="update-points"><li>Kampagne und Nachtgarten direkt erreichbar</li></ul></div></li>
