@@ -4,9 +4,19 @@
   if(!C) throw new Error('SiegeCore fehlt');
   const app=$('app'),canvas=$('game'),ctx=canvas.getContext('2d');
   const screens=['menu','levelsScreen','shopScreen','settingsScreen','adminScreen','tutorialScreen','pauseScreen','resultScreen','updatesScreen','raceScreen','studioScreen','careerScreen'];
-  let regular;
-  try{regular=C.sanitizeSave(JSON.parse(localStorage.getItem('stickman-siege-v3')||localStorage.getItem('stickman-siege-v1')||'{}'));}
-  catch{regular=C.defaultSave();}
+  const profileKey='stickman-siege-v3';
+  let regular=C.defaultSave(),profileError='',needsMigration=false;
+  try{
+    const primary=localStorage.getItem(profileKey);
+    const previous=primary??localStorage.getItem('stickman-siege-v1');
+    if(previous!==null){
+      const raw=JSON.parse(previous);
+      regular=C.migrateSave(raw);
+      needsMigration=primary===null||raw.schemaVersion!==C.SAVE_SCHEMA;
+    }
+  }catch(error){
+    profileError=error.name==='Error'?error.message:'Der lokale Spielstand konnte nicht gelesen werden.';
+  }
   const admin=C.adminSave();admin.settings=regular.settings;
   let adminMode=false;
   try{adminMode=localStorage.getItem('stickman-siege-profile')==='admin';}catch{}
@@ -19,7 +29,10 @@
   let combo={count:0,until:0,milestone:0};
   let comboBannerUntil=0;
   const raceStorageKey='stickman-siege-weekly-races-v1';
-  let raceBoard={week:C.raceWeek(),own:null,rivals:[]};
+  let raceBoard=emptyRaceBoard(C.raceWeek()),raceCategory='standard';
+  function emptyRaceBoard(week){return {week,own:null,rivals:[],weekly:{own:null,rivals:[]}};}
+  function boardFor(category=raceCategory){return category==='weekly'?raceBoard.weekly:raceBoard;}
+  function categoryFor(ghost){return ghost.mutator==='standard'?'standard':'weekly';}
   const SHOP_PAGE_SIZE=4,RACE_PAGE_SIZE=3;
   let shopPage=0,racePage=0;
   let endlessRecord;
@@ -32,10 +45,14 @@
   let careerDirty=false,careerSaveAt=0;
   function updateStorageStatus(){
     $('profileText').textContent=adminMode?'ADMIN ∞':storageAvailable?'SPIELER · LOKAL':'SPIELER · UNGESICHERT';
-    $('storageStatus').textContent=storageAvailable?'Automatisches Speichern in diesem Browser ist bereit. Münzen, XP, Ausrüstung, Fortschritt und Einstellungen bleiben hier auf deinem Gerät.':'Speichern ist blockiert oder der Browserspeicher ist voll. Sichere deinen Stand als Datei, bevor du das Spiel schließt.';
+    $('storageStatus').textContent=profileError|| (storageAvailable?'Automatisches Speichern in diesem Browser ist bereit. Münzen, XP, Ausrüstung, Fortschritt und Einstellungen bleiben hier auf deinem Gerät.':'Speichern ist blockiert oder der Browserspeicher ist voll. Sichere deinen Stand als Datei, bevor du das Spiel schließt.');
+  }
+  function writeProfile(next){
+    if(profileError)throw new Error(profileError);
+    localStorage.setItem(profileKey,JSON.stringify(next));
   }
   // Auch im Admin-Modus gehören gemeinsame Einstellungen zum normalen Profil; Admin-Ressourcen werden nie serialisiert.
-  function persist(sharedSettings=false){if((adminMode||endlessRun)&&!sharedSettings)return;try{localStorage.setItem('stickman-siege-v3',JSON.stringify(regular));careerDirty=false;storageAvailable=true;storageWarningShown=false;updateStorageStatus();}catch{storageAvailable=false;updateStorageStatus();if(!storageWarningShown){storageWarningShown=true;toast('SPIELSTAND NICHT GESPEICHERT · SICHERUNG IN EINSTELLUNGEN',5);}}}
+  function persist(sharedSettings=false){if((adminMode||endlessRun)&&!sharedSettings)return;try{writeProfile(regular);careerDirty=false;storageAvailable=true;storageWarningShown=false;updateStorageStatus();}catch{storageAvailable=false;updateStorageStatus();if(!storageWarningShown){storageWarningShown=true;toast('SPIELSTAND NICHT GESPEICHERT · SICHERUNG IN EINSTELLUNGEN',5);}}}
   function recordCareer(stat){
     if(adminMode||endlessRun||state.mode!=='playing')return;
     const week=C.raceWeek();
@@ -177,12 +194,35 @@
       if(distance<best){best=distance;target=p;}
     }
     if(!target)return null;
-    const w=world.viewW,h=world.viewH,minX=34,maxX=Math.max(35,w-34),minY=Math.min(90,h*.3),maxY=Math.max(minY+1,h-150);
+    const w=world.viewW,h=world.viewH,minX=34,maxX=Math.max(35,w-34),minY=Math.min(112,h*.38),maxY=Math.max(minY+1,h-34);
     const ox=clamp(player.x-world.cameraX,minX,maxX),oy=clamp(player.y-world.cameraY,minY,maxY),dx=target.x-world.cameraX-ox,dy=target.y-world.cameraY-oy;
     let scale=Infinity;
     if(dx>0)scale=Math.min(scale,(maxX-ox)/dx);else if(dx<0)scale=Math.min(scale,(minX-ox)/dx);
     if(dy>0)scale=Math.min(scale,(maxY-oy)/dy);else if(dy<0)scale=Math.min(scale,(minY-oy)/dy);
-    return{x:clamp(ox+dx*scale,minX,maxX),y:clamp(oy+dy*scale,minY,maxY),angle:Math.atan2(dy,dx),power:target.power,distance:best};
+    const x=clamp(ox+dx*scale,minX,maxX),y=clamp(oy+dy*scale,minY,maxY);
+    const canvasBounds=canvas.getBoundingClientRect();
+    const occupied=['joystick','fireBtn','bossHud','buffBar','challengeHud','comboBadge'].map(id=>$(id))
+      .filter(el=>el.offsetWidth&&el.offsetHeight).map(el=>{
+        const rect=el.getBoundingClientRect();
+        return {left:rect.left-canvasBounds.left-29,right:rect.right-canvasBounds.left+29,
+          top:rect.top-canvasBounds.top-29,bottom:rect.bottom-canvasBounds.top+29};
+      });
+    const playerX=player.x-world.cameraX,playerY=player.y-world.cameraY;
+    occupied.push({left:playerX-55,right:playerX+55,top:playerY-77,bottom:playerY+54});
+    const clear=(cx,cy)=>occupied.every(r=>cx<=r.left||cx>=r.right||cy<=r.top||cy>=r.bottom);
+    let position={x,y};
+    if(!clear(x,y)){
+      const xs=[x,minX,maxX,w/2,...occupied.flatMap(r=>[r.left,r.right])];
+      const ys=[y,minY,maxY,...occupied.flatMap(r=>[r.top,r.bottom])];
+      let nearest=Infinity;
+      for(const cx of xs)for(const cy of ys){
+        if(cx<minX||cx>maxX||cy<minY||cy>maxY||!clear(cx,cy))continue;
+        const distance=Math.hypot(cx-x,cy-y);
+        if(distance<nearest){nearest=distance;position={x:cx,y:cy};}
+      }
+      if(nearest===Infinity)return null;
+    }
+    return{...position,angle:Math.atan2(dy,dx),power:target.power,distance:best};
   }
   function resize(){const r=canvas.getBoundingClientRect(),width=Math.max(1,r.width),height=Math.max(1,r.height),dpr=Math.min(devicePixelRatio||1,2);if(width===world.viewW&&height===world.viewH&&dpr===world.dpr)return false;world.viewW=width;world.viewH=height;world.dpr=dpr;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);cameraToPlayer(1);return true;}
   function refreshViewport(){
@@ -218,8 +258,10 @@
     const visible=state.mode==='playing'&&!state.screen&&combo.count>0;
     badge.classList.toggle('hidden',!visible);
     badge.classList.toggle('combo-milestone',visible&&comboBannerUntil>state.time);
-    if(visible)badge.textContent=comboBannerUntil>state.time
+    if(visible)$('comboCount').textContent=comboBannerUntil>state.time
       ? `${combo.milestone}er Kill-Serie!` : `${combo.count} × Serie`;
+    const effect=visible&&comboBannerUntil>state.time?'Magnetimpuls · +45 Sammelradius':'';
+    if($('comboEffect').textContent!==effect)$('comboEffect').textContent=effect;
   }
   function resetCombo(){
     combo={count:0,until:0,milestone:0};
@@ -229,12 +271,15 @@
   function registerComboKill(){
     const next=C.advanceCombo(combo,state.time);
     combo={...next,milestone:next.milestone||combo.milestone};
+    state.bestCombo=Math.max(state.bestCombo||0,combo.count);
     const pitch=440+Math.min(combo.count,10)*26;
     tone(pitch,.09,'sine',.065);
     if(next.milestone){
-      comboBannerUntil=state.time+1.4;
-      tone(pitch*1.25,.13,'sine',.047,false,.08);
-      tone(pitch*1.5,.2,'sine',.047,false,.17);
+      comboBannerUntil=state.time+2;
+      player.comboMagnetUntil=comboBannerUntil;
+      tone(pitch*1.25,.13,'triangle',.047,false,.08);
+      tone(pitch*1.5,.2,'triangle',.038,false,.17);
+      burst(player.x,player.y,'#ffd58c',10,85,'sparks');
       if(!reduceMotion())flashEffect('ring',player.x,player.y,'#ffd58c',.55,{r:next.milestone>=10?96:65});
     }
     renderCombo();
@@ -262,23 +307,32 @@
   }
   function updateHud(){
     if(!player)return;
-    state.lootCompass=lootCompassTarget();
     $('hudMap').textContent=state.info.map.name;$('hudLevel').textContent=endlessRun?'ENDLOS':state.mode==='tutorial'?'TUTORIAL':`${String(state.info.local).padStart(2,'0')} / 30`;$('hudWave').textContent=endlessRun?`W${state.wave} · ${elapsedLabel(state.time)}`:state.mode==='tutorial'?`AUFGABE ${Math.min(state.tutorialStep+1,7)} / 7`:`WELLE ${state.wave}/3`;
     $('hudCoins').textContent=adminMode?'∞':save.coins;$('hpText').textContent=`${Math.ceil(Math.max(0,player.hp))} / ${player.maxHp}`;
     $('hpFill').style.transform=`scaleX(${clamp(state.hpDisplay/player.maxHp,0,1)})`;$('hpLag').style.transform=`scaleX(${clamp(state.hpTrail/player.maxHp,0,1)})`;$('healthWrap').classList.toggle('critical',player.hp/player.maxHp<.3);
     $('hudXpLevel').textContent=adminMode?'XP ∞':`XP ${save.xpLevel}`;$('xpFill').style.width=adminMode?'100%':`${clamp(save.xp/C.xpRequired(save.xpLevel)*100,0,100)}%`;
-    const boss=enemies.find(e=>e.type==='boss');$('bossHud').classList.toggle('hidden',!boss);if(boss){$('bossName').textContent=state.info.map.boss;$('bossFill').style.width=`${Math.max(0,boss.hp/boss.maxHp*100)}%`;}
+    const boss=enemies.find(e=>e.type==='boss');
+    $('bossHud').classList.toggle('hidden',!boss);
+    if(boss){
+      $('bossName').textContent=state.info.map.boss;
+      $('bossFill').style.width=`${Math.max(0,boss.hp/boss.maxHp*100)}%`;
+      const charge=boss.charge;
+      $('bossWarning').textContent=charge?`${charge.super?'Super · ':''}${charge.name}`:'';
+    }
     $('buffBar').innerHTML=Object.entries(player.buffs).filter(([,v])=>v>0).map(([id,v])=>{const p=C.POWERUPS.find(p=>p.id===id);return `<span style="--buff:${p.color}">${p.icon} ${Math.ceil(v)}s</span>`;}).join('');
     const tags=[];
+    if(raceRun&&raceRun.mutator.id!=='standard')tags.push(raceRun.mutator.name);
     if(endlessRun&&activeModifierId!=='standard')tags.push(activeModifier.name);
+    if(state.environment)tags.push(state.environment.name);
     if(raceRun?.ghost)tags.push(`Geist · ${raceRun.ghost.splits.filter(t=>t<=state.time*10).length}/${raceRun.ghost.wave} W.`);
     const challenge=$('challengeHud');
     challenge.textContent=tags.join(' · ');
     challenge.classList.toggle('hidden',!tags.length);
     const w=C.WEAPONS.find(w=>w.id===save.weapons[0])||C.WEAPONS[0],rate=C.weaponInterval(w,save.upgrades.rate,player.buffs.rapid>0),left=player.cooldowns[w.id]||0;
-    const ready=player.reloadTimer>0?1-player.reloadTimer/C.COMBAT.reloadSeconds:1-clamp(left/Math.max(.05,rate),0,1);
+    const ready=player.reloadTimer>0?C.reloadProgress(player.reloadTimer):1-clamp(left/Math.max(.05,rate),0,1);
     $('fireBtn').style.setProperty('--ready',`${Math.round(100*ready)}%`);
     $('fireBtn').setAttribute('aria-label',player.reloadTimer>0?'Schießen · Magazin lädt nach':`Schießen · ${player.ammo} von ${C.COMBAT.magazineSize} Salven`);
+    state.lootCompass=lootCompassTarget();
   }
   function beginWave(wave,choice='standard'){
     resetCombo();
@@ -290,22 +344,27 @@
     state.toSpawn=endlessRun?C.ENDLESS.enemiesPerWave(wave)+activeModifier.extra:C.waveSize(state.info,wave);
     state.eliteSlot=state.info.local>=5&&!isBossWave()&&Math.random()<.2?Math.floor(Math.random()*state.toSpawn):-1;
     state.eliteSpawned=false;state.spawnTimer=.5;state.waveWait=0;
-    toast(isBossWave()?`${state.info.map.boss} ERWACHT`:endlessRun?`WELLE ${wave} · ${activeModifier.name.toUpperCase()}`:`WELLE ${wave} / 3`);
+    const challengeName=activeModifierId!=='standard'?activeModifier.name:raceRun?.category==='weekly'?raceRun.mutator.name:'';
+    toast(isBossWave()?`${state.info.map.boss} ERWACHT`:endlessRun?`WELLE ${wave}${challengeName?` · ${challengeName.toUpperCase()}`:''}`:`WELLE ${wave} / 3`);
     updateHud();
   }
-  function startEndless(ghost=null){
+  function startEndless(ghost=null,category='standard'){
     leaveEndless();endlessPreviousAdmin=adminMode;adminMode=false;
     const week=C.raceWeek();
+    const mutator=category==='weekly'?C.weeklyMutator(week):C.STANDARD_RACE;
     raceRun={
       id:`${Date.now().toString(36)}-${Math.random().toString(36).slice(2,12)}`,
-      week,ghost:ghost?.week===week?ghost:null,path:[1100,1100],splits:[],delta:null
+      week,category,mutator,ghost:ghost?.week===week&&ghost.mutator===mutator.id?ghost:null,
+      path:[1100,1100],splits:[],delta:null,lastComparison:null
     };
     endlessRun=C.createEndlessSave(regular.settings);
+    if(mutator.startPerk){endlessRun.ownedPerks.push(mutator.startPerk);endlessRun.perks.push(mutator.startPerk);}
     endlessRun.looks=C.sanitizeLooks(regular.looks);save=endlessRun;
     state.mode='playing';state.level=1;state.info=C.endlessInfo(1);state.wave=1;state.completedWaves=0;state.endlessBreak=false;
-    state.kills=0;state.earnedCoins=0;state.earnedXp=0;state.time=0;state.shake=0;state.flash=0;state.musicTimer=0;state.musicNote=0;state.last=performance.now();state.accumulator=0;
+    state.kills=0;state.bestCombo=0;state.environment=null;state.earnedCoins=0;state.earnedXp=0;state.time=0;state.shake=0;state.flash=0;state.musicTimer=0;state.musicNote=0;state.last=performance.now();state.accumulator=0;
     enemies=[];bullets=[];enemyBullets=[];particles=[];pickups=[];effects=[];generateArena();
-    player={x:1100,y:1100,r:16,hp:C.ENDLESS.startHp,maxHp:C.ENDLESS.startHp,angle:0,walk:0,attackAnim:0,specialAnim:0,specialCooldown:0,invuln:0,slowTimer:0,...C.freshMagazine(),cooldowns:{},perkTimers:{},buffs:{rapid:0,invincible:0,double:0,magnet:0,slow:0}};
+    const maxHp=mutator.maxHp??C.ENDLESS.startHp;
+    player={x:1100,y:1100,r:16,hp:maxHp,maxHp,angle:0,walk:0,attackAnim:0,specialAnim:0,specialCooldown:0,invuln:0,slowTimer:0,...C.freshMagazine(),cooldowns:{},perkTimers:{},buffs:{rapid:0,invincible:0,double:0,magnet:0,slow:0}};
     state.hpDisplay=player.maxHp;state.hpTrail=player.maxHp;cameraToPlayer(1);beginWave(1);activateAudio();showScreen(null);updateHud();
   }
   function endlessWaveCleared(){
@@ -313,24 +372,51 @@
     state.completedWaves=state.wave;state.endlessBreak=true;nextModifier='standard';bullets=[];enemyBullets=[];
     recordEndless();recordRaceWave();pause();
   }
+  function raceDeltaLabel(delta){
+    if(delta===0)return 'Gleichauf mit dem Geist';
+    const seconds=(Math.abs(delta)/10).toFixed(1).replace('.',',');
+    return `${seconds} s ${delta<0?'vor':'hinter'} dem Geist`;
+  }
+  function summaryDetails(){
+    const names=C.activeSynergies(save).map(rule=>rule.name);
+    const comparison=raceRun?.lastComparison;
+    const lines=[`Synergien: ${names.length?names.join(', '):'keine aktiv'}`];
+    if(comparison)lines.push(`Welle ${comparison.wave}: ${raceDeltaLabel(comparison.delta)}`);
+    else if(raceRun?.ghost)lines.push('Noch keine gemeinsame Welle mit dem Geist.');
+    return lines.join(' · ');
+  }
+  function renderResultStats(){
+    $('resultKills').textContent=state.kills;
+    $('resultCoins').textContent=state.earnedCoins;
+    $('resultXp').textContent=state.earnedXp;
+    $('resultCombo').textContent=state.bestCombo;
+    $('resultSummary').textContent=summaryDetails();
+  }
   function finishEndless(){
     recordEndless();state.mode='result';resetControls();
     $('resultKicker').textContent='ENDLOSLAUF BEENDET';$('resultTitle').innerHTML='ENDLOS<span class="title-dot">.</span>';
-    $('resultText').textContent=`${state.completedWaves} Wellen geschafft · ${elapsedLabel(state.time)} überlebt. Rekord: ${endlessRecord.wave} Wellen. Runden-Upgrades, Münzen und XP werden beim Neustart zurückgesetzt. Dein Level-Spielstand bleibt unverändert.`;
-    $('resultKills').textContent=state.kills;$('resultCoins').textContent=state.earnedCoins;$('resultXp').textContent=state.earnedXp;
-    $('resultPrimary').innerHTML='NEUER ENDLOSLAUF <span>↻</span>';$('resultPrimary').onclick=()=>startEndless(raceRun?.ghost);$('resultShop').classList.add('hidden');showScreen('resultScreen');
+    $('resultText').textContent=`${raceRun.mutator.name} · ${state.completedWaves} ${state.completedWaves===1?'Welle':'Wellen'} geschafft · ${elapsedLabel(state.time)} aktiv`;
+    renderResultStats();
+    $('resultPrimary').innerHTML='NEUER ENDLOSLAUF <span>↻</span>';$('resultPrimary').onclick=()=>startEndless(raceRun?.ghost,raceRun?.category);$('resultShop').classList.add('hidden');showScreen('resultScreen');
   }
   function refreshRaceBoard(){
     const week=C.raceWeek();
-    if(raceBoard.week!==week)raceBoard={week,own:null,rivals:[]};
+    if(raceBoard.week!==week)raceBoard=emptyRaceBoard(week);
     try{
       const stored=JSON.parse(localStorage.getItem(raceStorageKey)||'null');
       if(stored?.week!==week)return;
-      const validate=entry=>{try{return C.readGhost(entry,week);}catch{return null;}};
-      const own=validate(stored.own);
-      if(own&&(!raceBoard.own||C.rankGhosts([own,raceBoard.own])[0]===own))raceBoard.own=own;
-      const rivals=Array.isArray(stored.rivals)?stored.rivals.slice(0,C.RACE.maxEntries).map(validate).filter(Boolean):[];
-      raceBoard.rivals=C.rankGhosts([...raceBoard.rivals,...rivals]);
+      for(const category of ['standard','weekly']){
+        const board=boardFor(category),previous=category==='weekly'?stored.weekly:stored;
+        if(!previous)continue;
+        const validate=entry=>{
+          try{const valid=C.readGhost(entry,week);return categoryFor(valid)===category?valid:null;}
+          catch{return null;}
+        };
+        const own=validate(previous.own);
+        if(own&&(!board.own||C.rankGhosts([own,board.own])[0]===own))board.own=own;
+        const rivals=Array.isArray(previous.rivals)?previous.rivals.slice(0,C.RACE.maxEntries).map(validate).filter(Boolean):[];
+        board.rivals=C.rankGhosts([...board.rivals,...rivals]);
+      }
     }catch{}
   }
   function persistRaceBoard(){
@@ -348,12 +434,13 @@
     if(raceRun.splits.length<C.RACE.maxSplits)raceRun.splits.push(ticks);
     const rivalSplit=raceRun.ghost?.splits[state.wave-1];
     raceRun.delta=rivalSplit===undefined?null:ticks-rivalSplit;
+    if(raceRun.delta!==null)raceRun.lastComparison={wave:state.wave,delta:raceRun.delta};
     refreshRaceBoard();
     if(raceBoard.week!==raceRun.week)return;
-    const own=raceBoard.own;
+    const board=boardFor(raceRun.category),own=board.own;
     if(own&&(own.wave>state.wave||own.wave===state.wave&&own.ticks<=ticks))return;
-    raceBoard.own={
-      format:C.RACE.format,version:1,id:raceRun.id,week:raceRun.week,
+    board.own={
+      format:C.RACE.format,version:C.RACE.version,id:raceRun.id,week:raceRun.week,mutator:raceRun.mutator.id,
       name:'Du',wave:state.wave,ticks,splits:[...raceRun.splits],path:[...raceRun.path]
     };
     if(!persistRaceBoard())toast('WOCHENREKORD NUR FÜR DIESE SITZUNG',3);
@@ -374,8 +461,12 @@
     ctx.restore();
   }
   function renderRaceBoard(){
-    const own=raceBoard.own;
-    const rows=C.rankGhosts([...(own?[own]:[]),...raceBoard.rivals]);
+    const {own,rivals}=boardFor();
+    const rows=C.rankGhosts([...(own?[own]:[]),...rivals]);
+    const weekly=C.weeklyMutator(raceBoard.week);
+    $('raceMode').value=raceCategory;
+    $('raceWeeklyName').textContent=`Woche · ${weekly.name}`;
+    $('raceRule').textContent=raceCategory==='weekly'?weekly.detail:'Mehr Wellen gewinnen. Bei Gleichstand zählt die schnellere Zeit.';
     const pageCount=Math.max(1,Math.ceil(rows.length/RACE_PAGE_SIZE));
     racePage=clamp(racePage,0,pageCount-1);
     updatePager('race',racePage,pageCount);
@@ -399,7 +490,7 @@
       replay.setAttribute('aria-label',`Geist starten: ${local?'eigener Rekord':entry.name}`);
       replay.onclick=()=>{
         if(entry.week!==C.raceWeek()){openRaceBoard();$('raceStatus').textContent='Eine neue Woche hat begonnen.';return;}
-        startEndless(entry);
+        startEndless(entry,categoryFor(entry));
       };
       cells.className='race-row';
       cells.append(score);cells.append(replay);row.append(cells);list.append(row);
@@ -423,16 +514,18 @@
       const raw=JSON.parse(await file.text());
       refreshRaceBoard();
       const entry=C.readGhost(raw,raceBoard.week);
-      const previous=raceBoard.rivals.find(ghost=>ghost.id===entry.id);
-      if(entry.id===raceBoard.own?.id||previous&&C.rankGhosts([previous,entry])[0]===previous){
-        $('raceStatus').textContent='Dieser Lauf steht bereits in der Liste.';
+      const category=categoryFor(entry),board=boardFor(category);
+      raceCategory=category;racePage=0;
+      const previous=board.rivals.find(ghost=>ghost.id===entry.id);
+      if(entry.id===board.own?.id||previous&&C.rankGhosts([previous,entry])[0]===previous){
+        renderRaceBoard();$('raceStatus').textContent='Dieser Lauf steht bereits in der Liste.';
         return;
       }
-      raceBoard.rivals=C.rankGhosts([...raceBoard.rivals,entry]);
-      const kept=raceBoard.rivals.some(ghost=>ghost.id===entry.id);
+      board.rivals=C.rankGhosts([...board.rivals,entry]);
+      const kept=board.rivals.some(ghost=>ghost.id===entry.id);
       const saved=kept&&persistRaceBoard();
       if(kept){
-        const all=C.rankGhosts([...(raceBoard.own?[raceBoard.own]:[]),...raceBoard.rivals]);
+        const all=C.rankGhosts([...(board.own?[board.own]:[]),...board.rivals]);
         const index=all.findIndex(ghost=>ghost.id===entry.id);
         if(index>=0)racePage=Math.floor(index/RACE_PAGE_SIZE);
       }
@@ -444,10 +537,11 @@
   }
   async function shareGhost(){
     refreshRaceBoard();
-    if(!raceBoard.own){renderRaceBoard();return;}
+    const {own}=boardFor();
+    if(!own){renderRaceBoard();return;}
     try{
-      const ghost={...raceBoard.own,name:C.raceName($('raceAlias').value)};
-      const filename=`Stickman-Siege-Geist-${ghost.week}.json`;
+      const ghost={...own,name:C.raceName($('raceAlias').value)};
+      const filename=`Stickman-Siege-Geist-${ghost.week}-${ghost.mutator}.json`;
       const file=new File([JSON.stringify(ghost)],filename,{type:'application/json'});
       if(navigator.canShare?.({files:[file]})){
         try{await navigator.share({files:[file],title:'Stickman Siege · Geisterlauf'});return;}
@@ -463,7 +557,7 @@
   function startLevel(level){
     leaveEndless();
     flushCareer();careerSaveAt=0;
-    state.level=C.levelInfo(level).global;state.info=C.levelInfo(level);state.wave=1;state.kills=0;state.earnedCoins=0;state.earnedXp=0;state.time=0;state.shake=0;state.flash=0;state.musicTimer=0;state.musicNote=0;
+    state.level=C.levelInfo(level).global;state.info=C.levelInfo(level);state.wave=1;state.kills=0;state.bestCombo=0;state.environment=null;state.earnedCoins=0;state.earnedXp=0;state.time=0;state.shake=0;state.flash=0;state.musicTimer=0;state.musicNote=0;
     enemies=[];bullets=[];enemyBullets=[];particles=[];pickups=[];effects=[];generateArena();
     const maxHp=100+save.upgrades.health*24;
     player={x:1100,y:1100,r:16,hp:maxHp,maxHp,angle:0,walk:0,attackAnim:0,specialAnim:0,specialCooldown:0,invuln:0,slowTimer:0,...C.freshMagazine(),cooldowns:{},perkTimers:{},buffs:{rapid:0,invincible:0,double:0,magnet:0,slow:0}};
@@ -490,16 +584,33 @@
     enemies.push({id:nextEnemyId++,x,y,type,elite,r:d.r,hp,maxHp:hp,speed:d.speed*(endlessRun?C.ENDLESS.speedScale(state.wave)*activeModifier.speed:1+state.info.mapIndex*.08)*(elite?1.08:1),damage:d.damage*(endlessRun?C.ENDLESS.damageScale(state.wave):(1+state.info.mapIndex*.16)*(1+(state.wave-1)*.05)),coin:Math.round(d.coin*(1+state.info.mapIndex*.4)*activeModifier.coins),xp:Math.round(d.xp*(1+state.info.mapIndex*.35)*activeModifier.xp),angle:0,phase:rand(0,6),walk:0,attackCd:rand(.6,1.5),attackAnim:0,hit:0,slow:0,superCd:type==='boss'?5.5:0,charge:null});
   }
   function nearestEnemy(x,y,max=Infinity,visible=false){let hit=null,best=max;for(const e of enemies){const d=Math.hypot(e.x-x,e.y-y);if(d<best&&(!visible||!firstCover(x,y,e.x,e.y,3))){hit=e;best=d;}}return hit;}
-  function playerAngle(){const target=nearestEnemy(player.x,player.y,650,true);let a=target?Math.atan2(target.y-player.y,target.x-player.x):player.angle;if(input.mouseAim)a=Math.atan2(input.mouseY+world.cameraY-player.y,input.mouseX+world.cameraX-player.x);return a;}
-  function projectile(owner,x,y,a,speed,damage,kind,color,extra={}){const p={owner,x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:extra.r||5,damage,kind,color,life:extra.life||1.5,pierce:extra.pierce||0,bounce:extra.bounce||0,splash:extra.splash||0,slow:extra.slow||0,hitIds:new Set()};(owner==='player'?bullets:enemyBullets).push(p);}
+  function playerAngle(){
+    if(input.mouseAim)return Math.atan2(input.mouseY+world.cameraY-player.y,input.mouseX+world.cameraX-player.x);
+    const target=save.settings.aimAssist?nearestEnemy(player.x,player.y,650,true):null;
+    return target?Math.atan2(target.y-player.y,target.x-player.x):player.angle;
+  }
+  function campaignEnvironment(){
+    if(state.mode!=='playing'||endlessRun)return null;
+    const id=state.info.map.id,rule=C.ENVIRONMENTS[id];
+    const nearCover=(rule?.when==='cover'||rule?.when==='open')&&blocked(player.x,player.y,player.r+24);
+    return C.environmentAt(id,player.x,player.y,nearCover);
+  }
+  function projectile(owner,x,y,a,speed,damage,kind,color,extra={}){const p={owner,x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:extra.r||5,damage,kind,color,life:extra.life||1.5,pierce:extra.pierce||0,bounce:extra.bounce||0,splash:extra.splash||0,slow:extra.slow||0,chain:extra.chain||0,hitIds:new Set()};(owner==='player'?bullets:enemyBullets).push(p);}
   function fireWeapon(w,a){
     if((player.cooldowns[w.id]||0)>0)return false;
     player.cooldowns[w.id]=C.weaponInterval(w,save.upgrades.rate,player.buffs.rapid>0);
-    const mult=player.buffs.double>0?2:1,damage=(w.damage+save.upgrades.damage*4+(player.trainingBonus?12:0))*mult;
+    const mult=player.buffs.double>0?2:1,environment=campaignEnvironment();
+    const damage=(w.damage+save.upgrades.damage*4+(player.trainingBonus?12:0))*mult*(raceRun?.mutator.weaponDamage??1)*(environment?.damage??1);
+    const speed=w.speed*(environment?.shotSpeed??1);
+    const synergy=C.synergyShot(save,w.id);
     const extra=w.id===save.weapons[0]?Math.floor(save.upgrades.multi/2):0;
     for(let i=0;i<w.shots+extra;i++){
       const count=w.shots+extra,off=(i-(count-1)/2)*(w.spread||.075),ang=a+off;
-      projectile('player',player.x+Math.cos(ang)*25,player.y+Math.sin(ang)*25,ang,w.speed,damage,w.id,w.color,{r:w.id==='brick'?8:w.id==='football'?9:4,pierce:w.pierce||0,bounce:w.bounce||0,splash:w.splash||0,life:w.id==='shotgun'?.55:1.6});
+      projectile('player',player.x+Math.cos(ang)*25,player.y+Math.sin(ang)*25,ang,speed,damage,w.id,w.color,{
+        r:w.id==='brick'?8:w.id==='football'?9:4,pierce:(w.pierce||0)+(synergy?.pierce||0),
+        bounce:(w.bounce||0)+(synergy?.bounce||0),splash:(w.splash||0)+(synergy?.splash||0),
+        slow:synergy?.slow,chain:synergy?.chain,life:w.id==='shotgun'?.55:1.6
+      });
     }
     player.attackAnim=.22;burst(player.x+Math.cos(a)*25,player.y+Math.sin(a)*25,w.color,3,65);sfx('shot');return true;
   }
@@ -609,7 +720,7 @@
     else{const power=C.POWERUPS.find(x=>x.id===p.power);if(power.id==='heal')player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.35);else player.buffs[power.id]=Math.max(player.buffs[power.id],power.duration);toast(power.name);sfx('power');flashEffect('ring',p.x,p.y,power.color,.45,{r:72});}
     updateHud();
   }
-  function hurt(amount){if(!player||player.invuln>0||player.buffs.invincible>0||adminMode&&adminOptions.invincible)return;if(state.mode==='tutorial'){player.invuln=.45;flashEffect('ring',player.x,player.y,'#78f6e5',.3,{r:30});return;}const dmg=Math.max(1,amount*(1-save.upgrades.armor*.07));player.hp-=dmg;player.invuln=.55;state.shake=7;state.flash=.17;burst(player.x,player.y,'#8ae5e8',12,130);sfx('hurt');updateHud();if(player.hp<=0)finish(false);}
+  function hurt(amount){if(!player||player.invuln>0||player.buffs.invincible>0||adminMode&&adminOptions.invincible)return;if(state.mode==='tutorial'){player.invuln=.45;flashEffect('ring',player.x,player.y,'#78f6e5',.3,{r:30});return;}const dmg=Math.max(1,amount*(1-save.upgrades.armor*.07)*(raceRun?.mutator.damageTaken??1));player.hp-=dmg;player.invuln=.55;state.shake=7;state.flash=.17;burst(player.x,player.y,'#8ae5e8',12,130);sfx('hurt');updateHud();if(player.hp<=0)finish(false);}
   function finish(won){
     if(state.mode!=='playing')return;
     if(endlessRun){if(!won)finishEndless();return;}
@@ -620,8 +731,9 @@
     if(won&&!adminMode){save.unlocked=Math.max(save.unlocked,Math.min(C.MAX_LEVEL,state.level+1));save.best=Math.max(save.best,state.level);persist();}
     flushCareer();
     $('resultKicker').textContent=won?'MISSION ABGESCHLOSSEN':'MISSION GESCHEITERT';$('resultTitle').innerHTML=won?'SIEG<span class="title-dot">.</span>':'NIEDERLAGE<span class="title-dot">.</span>';
-    $('resultText').textContent=won?(state.info.boss&&state.level<C.MAX_LEVEL?'Boss besiegt! Die nächste Karte ist frei.':state.level===C.MAX_LEVEL?'Alle Karten erobert!':'Gut gekämpft. Die nächste Mission wartet.'): 'Sammle XP, rüste dich auf und versuche es erneut.';
-    $('resultKills').textContent=state.kills;$('resultCoins').textContent=state.earnedCoins;$('resultXp').textContent=state.earnedXp;
+    const context=won&&state.info.boss?` · ${state.info.map.boss} besiegt`:'';
+    $('resultText').textContent=`${state.info.map.name} · Level ${state.info.local} · Welle ${state.wave}/3${context}`;
+    renderResultStats();
     $('resultPrimary').innerHTML=won&&state.level<C.MAX_LEVEL?'NÄCHSTES LEVEL <span>↗</span>':won?'ERNEUT SPIELEN <span>↻</span>':'NOCHMAL VERSUCHEN <span>↻</span>';
     $('resultPrimary').onclick=()=>startLevel(won&&state.level<C.MAX_LEVEL?state.level+1:state.level);showScreen('resultScreen');renderMenu();
   }
@@ -645,7 +757,7 @@
     if(e.attackCd>0)return;
     const def=enemyDefs[e.type];
     if((!ranged||e.type==='boss')&&d<def.reach+player.r){e.attackAnim=.38;e.attackCd=def.attack;hurt(e.damage);flashEffect('slash',e.x,e.y,e.type==='boss'?'#ffa46e':'#d9efcf',.28,{angle:e.angle,r:def.reach+10});}
-    else if(ranged&&d<530&&!cover){enemyShoot(e);e.attackCd=def.attack*(e.type==='boss'&&e.hp/e.maxHp<.5?.7:1);}
+    else if(ranged&&d<(state.environment?.enemyRange??530)&&!cover){enemyShoot(e);e.attackCd=def.attack*(e.type==='boss'&&e.hp/e.maxHp<.5?.7:1);}
   }
   function updateProjectile(p,dt,list){
     const nx=p.x+p.vx*dt,ny=p.y+p.vy*dt;let first=1.01,hit=null;
@@ -655,19 +767,44 @@
     p.x+=(nx-p.x)*Math.min(first,1);p.y+=(ny-p.y)*Math.min(first,1);p.life-=dt;
     if(hit){
       if(hit===player){hurt(p.damage);if(p.slow)player.slowTimer=Math.max(player.slowTimer,p.slow);p.life=0;}
-      else if(enemies.includes(hit)){damageEnemy(hit,p.damage,p.x,p.y);p.hitIds.add(hit.id);if(p.slow)hit.slow=Math.max(hit.slow,p.slow);if(p.splash)areaDamage(p.x,p.y,p.splash,p.damage*.55);if(p.pierce>0){p.pierce--;p.x+=p.vx/Math.hypot(p.vx,p.vy)*8;p.y+=p.vy/Math.hypot(p.vx,p.vy)*8;}else p.life=0;}
+      else if(enemies.includes(hit)){
+        p.hitIds.add(hit.id);damageEnemy(hit,p.damage,p.x,p.y);
+        if(p.slow)hit.slow=Math.max(hit.slow,p.slow);
+        if(p.splash)areaDamage(p.x,p.y,p.splash,p.damage*.55);
+        if(p.chain){
+          let linked=null,range=105;
+          for(const other of enemies){
+            const distance=dist(hit,other);
+            if(distance<range&&!p.hitIds.has(other.id)&&!firstCover(hit.x,hit.y,other.x,other.y)){
+              linked=other;range=distance;
+            }
+          }
+          if(linked){
+            if(!reduceMotion()&&save.settings.particles>0)flashEffect('beam',hit.x,hit.y,'#9cefff',.18,{x2:linked.x,y2:linked.y});
+            damageEnemy(linked,p.damage*p.chain);
+          }
+          p.chain=0;
+        }
+        if(p.pierce>0){p.pierce--;p.x+=p.vx/Math.hypot(p.vx,p.vy)*8;p.y+=p.vy/Math.hypot(p.vx,p.vy)*8;}
+        else p.life=0;
+      }
       else if(p.bounce>0){p.bounce--;p.vx*=-1;p.vy*=-1;p.x+=p.vx/Math.hypot(p.vx,p.vy)*8;p.y+=p.vy/Math.hypot(p.vx,p.vy)*8;flashEffect('ring',p.x,p.y,p.color,.18,{r:18});}
       else{if(p.splash)areaDamage(p.x,p.y,p.splash,p.damage*.55);burst(p.x,p.y,p.color,4,55);p.life=0;}
     }
     if(p.life<=0||p.x<0||p.x>world.mapW||p.y<0||p.y>world.mapH){const i=list.indexOf(p);if(i>=0)list.splice(i,1);}
   }
   function updatePerks(dt){
+    const damageScale=raceRun?.mutator.perkDamage??1;
     for(const id of save.perks){
-      if(id==='orb'){const a=state.time*3.4,x=player.x+Math.cos(a)*64,y=player.y+Math.sin(a)*64;for(const e of enemies)if(Math.hypot(e.x-x,e.y-y)<e.r+13&&(!e.orbHit||state.time-e.orbHit>.45)){damageEnemy(e,13+save.upgrades.damage*2);e.orbHit=state.time;}continue;}
+      if(id==='orb'){const a=state.time*3.4,x=player.x+Math.cos(a)*64,y=player.y+Math.sin(a)*64;for(const e of [...enemies])if(Math.hypot(e.x-x,e.y-y)<e.r+13&&(!e.orbHit||state.time-e.orbHit>.45)){damageEnemy(e,(13+save.upgrades.damage*2)*damageScale);e.orbHit=state.time;}continue;}
       player.perkTimers[id]=(player.perkTimers[id]||0)-dt;if(player.perkTimers[id]>0)continue;
       const perk=C.PERKS.find(p=>p.id===id),target=nearestEnemy(player.x,player.y,570,true);player.perkTimers[id]=perk.interval;if(!target)continue;
       const a=Math.atan2(target.y-player.y,target.x-player.x),kind=id==='arrows'?'arrow':id==='bricks'?'brick':'football';
-      projectile('player',player.x,player.y,a,kind==='brick'?500:680,kind==='brick'?33:kind==='football'?25:23,kind,id==='arrows'?'#d8c3ff':id==='bricks'?'#ff9b7e':'#f6faff',{r:kind==='arrow'?4:8,pierce:kind==='arrow'?1:0,splash:kind==='brick'?48:0,bounce:kind==='football'?2:0});
+      const synergy=C.synergyShot(save,id,true),damage=(kind==='brick'?33:kind==='football'?25:23)*damageScale;
+      projectile('player',player.x,player.y,a,kind==='brick'?500:680,damage,kind,id==='arrows'?'#d8c3ff':id==='bricks'?'#ff9b7e':'#f6faff',{
+        r:kind==='arrow'?4:8,pierce:(kind==='arrow'?1:0)+(synergy?.pierce||0),
+        splash:(kind==='brick'?48:0)+(synergy?.splash||0),bounce:(kind==='football'?2:0)+(synergy?.bounce||0)
+      });
     }
   }
   function update(dt){
@@ -685,9 +822,12 @@
     const keys=save.settings.keys;let mx=input.joyX,my=input.joyY;
     if(input.keys.has(keys.left)||input.keys.has('arrowleft'))mx-=1;if(input.keys.has(keys.right)||input.keys.has('arrowright'))mx+=1;
     if(input.keys.has(keys.up)||input.keys.has('arrowup'))my-=1;if(input.keys.has(keys.down)||input.keys.has('arrowdown'))my+=1;
-    const v=C.normalize(mx,my),speed=(225+save.upgrades.speed*20)*(player.slowTimer>0?.68:1),ox=player.x,oy=player.y;
+    state.environment=campaignEnvironment();
+    const v=C.normalize(mx,my),speed=(225+save.upgrades.speed*20)*(player.slowTimer>0?.68:1)
+      *(state.environment?.move??1)*(raceRun?.mutator.move??1),ox=player.x,oy=player.y;
     moveCircle(player,v.x*speed*dt,v.y*speed*dt);
     const moved=Math.hypot(player.x-ox,player.y-oy);
+    if(!save.settings.aimAssist&&!input.mouseAim&&Math.hypot(v.x,v.y)>.05)player.angle=Math.atan2(v.y,v.x);
     player.walk+=moved*.13;
     const stride=player.stride||0;
     player.stride=stride+((moved>.1?1:0)-stride)*Math.min(1,dt*14);
@@ -698,7 +838,10 @@
     for(const e of [...enemies])updateEnemy(e,dt);
     for(const p of [...bullets])updateProjectile(p,dt,bullets);for(const p of [...enemyBullets])updateProjectile(p,dt,enemyBullets);
     if(state.mode==='playing')updatePerks(dt);
-    for(const p of [...pickups]){p.t+=dt;p.life-=dt;const d=dist(p,player),magnet=95+save.upgrades.magnet*23+(player.buffs.magnet>0?190:0);if(d<magnet){p.x+=(player.x-p.x)*Math.min(1,dt*7);p.y+=(player.y-p.y)*Math.min(1,dt*7);}if(d<player.r+p.r+5)collectPickup(p);else if(p.life<=0)pickups.splice(pickups.indexOf(p),1);}
+    const equipmentMagnet=pickups.length?C.activeSynergies(save).reduce((radius,rule)=>radius+(rule.magnet||0),0):0;
+    const magnet=95+save.upgrades.magnet*23+(player.buffs.magnet>0?190:0)+(player.comboMagnetUntil>state.time?45:0)
+      +equipmentMagnet+(state.environment?.magnet||0);
+    for(const p of [...pickups]){p.t+=dt;p.life-=dt;const d=dist(p,player);if(d<magnet){p.x+=(player.x-p.x)*Math.min(1,dt*7);p.y+=(player.y-p.y)*Math.min(1,dt*7);}if(d<player.r+p.r+5)collectPickup(p);else if(p.life<=0)pickups.splice(pickups.indexOf(p),1);}
     for(const p of [...particles]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=Math.max(0,1-dt*2);p.vy*=Math.max(0,1-dt*2);p.life-=dt;if(p.life<=0)particles.splice(particles.indexOf(p),1);}
     for(const e of [...effects]){e.life-=dt;if(e.life<=0)effects.splice(effects.indexOf(e),1);}
     if(state.mode==='tutorial')updateTutorial(dt,moved);
@@ -731,6 +874,18 @@
         if(m.id==='desert'){ctx.strokeStyle='#eec18827';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,radius+14,.12,2.65);ctx.stroke();}
         if(m.id==='volcano'){ctx.strokeStyle='#fd7b4f55';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px-radius*.6,py);ctx.lineTo(px,py-radius*.2);ctx.lineTo(px+radius*.5,py+radius*.3);ctx.stroke();}
       }
+    }
+    if(C.ENVIRONMENTS[m.id]?.when==='tile'){
+      const size=C.ENV_TILE;
+      ctx.save();ctx.strokeStyle=m.accent;ctx.globalAlpha=save.settings.highContrast?.75:.42;ctx.lineWidth=1.5;
+      for(let col=Math.floor(left/size);col*size<right;col++)for(let row=Math.floor(top/size);row*size<bottom;row++){
+        if(!C.environmentZone(m.id,col,row))continue;
+        const x=col*size,y=row*size;
+        ctx.strokeRect(x+3,y+3,size-6,size-6);
+        line(x+8,y+16,x+16,y+8,m.accent,2);
+        line(x+size-16,y+size-8,x+size-8,y+size-16,m.accent,2);
+      }
+      ctx.restore();
     }
     for(const d of world.decor){if(!visible(d.x,d.y,30))continue;const x=d.x,y=d.y,s=d.size;
       if(m.id==='garden'){line(x-s*.6,y+s*.2,x+s*.5,y-s*.5,'#679c7a88',2);line(x,y,x-s*.25,y-s*.7,'#679c7a88',2);if(d.kind===0){line(x+s*.3,y,x+s*.7,y+s*.4,'#7fbbb3',1);circle(x,y,2,'#bcaa70');}}
@@ -784,11 +939,24 @@
   }}
   function drawBossTelegraphs(){
     const e=enemies.find(enemy=>enemy.type==='boss'&&enemy.charge);if(!e)return;
-    const c=e.charge,id=state.info.map.id,color=state.info.map.accent,progress=1-c.timer/c.duration;
-    ctx.save();ctx.globalAlpha=.43+progress*.4;ctx.strokeStyle=color;ctx.fillStyle=color+'33';ctx.lineWidth=4;ctx.shadowColor=color;ctx.shadowBlur=12+progress*12;ctx.setLineDash([12,8]);
-    const ring=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,6.29);ctx.fill();ctx.stroke();};
-    const beam=(x1,y1,x2,y2,width=34)=>{ctx.lineWidth=width;ctx.globalAlpha=.16+progress*.14;line(x1,y1,x2,y2,color,width);ctx.globalAlpha=.55+progress*.35;ctx.lineWidth=3;line(x1,y1,x2,y2,color,3);};
-    const cone=(radius,spread)=>{ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,radius,c.angle-spread,c.angle+spread);ctx.closePath();ctx.fill();ctx.stroke();};
+    const c=e.charge,id=state.info.map.id,contrast=save.settings.highContrast;
+    const color=contrast?'#fff3ad':state.info.map.accent,progress=reduceMotion()?1:1-c.timer/c.duration;
+    ctx.save();ctx.globalAlpha=contrast?1:.43+progress*.4;ctx.fillStyle=contrast?'#301907a0':color+'33';
+    ctx.shadowColor=color;ctx.shadowBlur=contrast||reduceMotion()?0:12+progress*12;
+    const outline=()=>{
+      ctx.fill();
+      if(contrast){ctx.setLineDash([]);ctx.strokeStyle='#11121e';ctx.lineWidth=8;ctx.stroke();}
+      ctx.setLineDash([12,8]);ctx.strokeStyle=color;ctx.lineWidth=contrast?4:3;ctx.stroke();
+    };
+    const ring=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.closePath();outline();};
+    const beam=(x1,y1,x2,y2,width=34)=>{
+      ctx.save();ctx.setLineDash([]);ctx.globalAlpha=contrast?.6:.16+progress*.14;
+      line(x1,y1,x2,y2,contrast?'#241807':color,width);
+      ctx.globalAlpha=contrast?1:.55+progress*.35;
+      if(contrast)line(x1,y1,x2,y2,'#11121e',8);
+      ctx.setLineDash([12,8]);line(x1,y1,x2,y2,color,contrast?4:3);ctx.restore();
+    };
+    const cone=(radius,spread)=>{ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.arc(e.x,e.y,radius,c.angle-spread,c.angle+spread);ctx.closePath();outline();};
     if(!c.super){
       if(id==='garden')cone(C.ENDLESS.bossAttacks.fanWarnRadius,C.ENDLESS.bossAttacks.fanWarnAngle);
       else if(id==='grass')cone(340,.46);
@@ -804,7 +972,18 @@
     else if(id==='volcano')for(const [dx,dy] of [[0,0],[-125,-45],[125,45]])ring(c.x+dx,c.y+dy,82);
     else if(id==='frost')ring(e.x,e.y,230);
     else{beam(c.x-340,c.y,c.x+340,c.y,52);beam(c.x,c.y-340,c.x,c.y+340,52);}
-    ctx.setLineDash([]);ctx.globalAlpha=1;ctx.shadowBlur=9;ctx.font=`900 ${c.super?18:14}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0a1724';const label=c.super?`SUPER · ${c.name}`:c.name;ctx.strokeText(label,e.x,e.y-e.r-47);ctx.fillStyle=color;ctx.fillText(label,e.x,e.y-e.r-47);ctx.restore();
+    ctx.restore();
+  }
+  function drawEnemyWarnings(){
+    if(!save.settings.highContrast)return;
+    for(const e of enemies){
+      if(e.type==='boss'||e.type==='dummy'||e.attackCd>.27||!visible(e.x,e.y))continue;
+      const def=enemyDefs[e.type],range=dist(e,player);
+      if(def.ranged?range>=(state.environment?.enemyRange??530)||firstCover(e.x,e.y,player.x,player.y,3):range>def.reach+player.r+8)continue;
+      ctx.save();ctx.beginPath();ctx.arc(e.x,e.y,e.r+7,e.angle-.68,e.angle+.68);
+      ctx.strokeStyle='#11121e';ctx.lineWidth=7;ctx.stroke();
+      ctx.strokeStyle='#fff3ad';ctx.lineWidth=3;ctx.stroke();ctx.restore();
+    }
   }
   function drawProjectile(p){if(!visible(p.x,p.y,25))return;ctx.save();
     if(['arrow','bow','thorn','spear','ice'].includes(p.kind)){const a=Math.atan2(p.vy,p.vx);ctx.translate(p.x,p.y);ctx.rotate(a);const length=p.kind==='spear'?23:p.kind==='ice'?17:14;line(-length,0,length,0,p.color,p.kind==='spear'?4:3);line(length,0,length-8,-6,p.color,2);line(length,0,length-8,6,p.color,2);}
@@ -824,7 +1003,7 @@
     const target=state.lootCompass;if(!target||state.mode!=='playing')return;
     const power=C.POWERUPS.find(p=>p.id===target.power);if(!power)return;
     ctx.save();ctx.translate(target.x,target.y);ctx.shadowColor=power.color;ctx.shadowBlur=10;ctx.fillStyle='#0a2030e8';ctx.strokeStyle=power.color;ctx.lineWidth=2;
-    ctx.beginPath();ctx.arc(0,0,17+Math.sin(state.time*5)*1.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.arc(0,0,17+(reduceMotion()?0:Math.sin(state.time*5)*1.5),0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.save();ctx.rotate(target.angle);ctx.beginPath();ctx.moveTo(17,-6);ctx.lineTo(27,0);ctx.lineTo(17,6);ctx.closePath();ctx.fillStyle=power.color;ctx.fill();ctx.restore();
     ctx.shadowBlur=0;ctx.fillStyle=power.color;ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(power.icon,0,1);ctx.restore();
   }
@@ -1091,10 +1270,13 @@
   }
   function drawMagazine(){
     if(!player)return;
-    const x=player.x-34,y=player.y-53,reloading=player.reloadTimer>0;
-    ctx.save();ctx.shadowBlur=0;ctx.fillStyle='#07151ee8';ctx.fillRect(x-3,y-3,70,16);
+    const x=player.x-32,y=player.y-53,reloading=player.reloadTimer>0;
+    ctx.save();ctx.shadowBlur=0;ctx.fillStyle='#07151e';ctx.fillRect(x-4,y-3,71,reloading?21:14);
     for(let i=0;i<C.COMBAT.magazineSize;i++){ctx.fillStyle=!reloading&&i<player.ammo?(player.ammo<=2?'#f0bf76':'#7ef4df'):'#344b58';ctx.fillRect(x+i*13,y,11,8);}
-    if(reloading){ctx.fillStyle='#f0bf76';ctx.fillRect(x,y+10,63*(1-player.reloadTimer/C.COMBAT.reloadSeconds),3);}
+    if(reloading){
+      ctx.fillStyle='#594a39';ctx.fillRect(x,y+11,63,4);
+      ctx.fillStyle='#ffe19a';ctx.fillRect(x,y+11,63*C.reloadProgress(player.reloadTimer),4);
+    }
     ctx.restore();
   }
   function drawEffects(){for(const e of effects){const f=clamp(e.life/e.max,0,1);ctx.save();ctx.globalAlpha=f;ctx.shadowColor=e.color;ctx.shadowBlur=14;
@@ -1120,7 +1302,7 @@
     const w=world.viewW,h=world.viewH;ctx.clearRect(0,0,w,h);ctx.fillStyle='#081725';ctx.fillRect(0,0,w,h);
     if(player&&state.mode!=='menu'){
       const shake=reduceMotion()?0:state.shake*save.settings.shake/100;ctx.save();ctx.translate((shake?rand(-shake,shake):0)-world.cameraX,(shake?rand(-shake,shake):0)-world.cameraY);
-      drawTerrain();drawAmbientLights();drawObstacles();drawTutorialMarker();drawBossTelegraphs();for(const p of pickups)drawPickup(p);for(const p of bullets)drawProjectile(p);for(const p of enemyBullets)drawProjectile(p);
+      drawTerrain();drawAmbientLights();drawObstacles();drawTutorialMarker();drawBossTelegraphs();drawEnemyWarnings();for(const p of pickups)drawPickup(p);for(const p of bullets)drawProjectile(p);for(const p of enemyBullets)drawProjectile(p);
       for(const e of enemies)drawMonster(e);
       drawRaceGhost();
       if(save.perks.includes('orb')){const a=state.time*3.4,x=player.x+Math.cos(a)*64,y=player.y+Math.sin(a)*64;ctx.save();ctx.shadowColor='#8deaff';ctx.shadowBlur=18;circle(x,y,12,'#baf6ff');ctx.restore();}
@@ -1135,6 +1317,8 @@
     $('mapGrid').innerHTML='';
     C.MAPS.forEach((map,i)=>{const first=i*C.LEVELS_PER_MAP+1,unlocked=save.unlocked>=first,b=document.createElement('button');b.className=`map-card ${state.selectedMap===i?'selected':''}`;b.disabled=!unlocked;b.style.setProperty('--map-accent',map.accent);b.innerHTML=`<strong>${String(i+1).padStart(2,'0')} · ${map.name}</strong><small>${map.subtitle}</small><span>${unlocked?'30 LEVELS · BOSS AM ENDE':'GESPERRT'}</span>`;b.onclick=()=>{state.selectedMap=i;renderLevels();};$('mapGrid').append(b);});
     const map=C.MAPS[state.selectedMap];$('mapTitle').textContent=`${map.name} · 30 LEVELS`;$('mapTitle').style.color=map.accent;$('levelGrid').innerHTML='';
+    const environment=C.ENVIRONMENTS[map.id];
+    $('mapMechanic').textContent=`${environment.name} · ${environment.detail}`;
     for(let local=1;local<=C.LEVELS_PER_MAP;local++){
       const n=state.selectedMap*C.LEVELS_PER_MAP+local,b=document.createElement('button');b.className=`level-card ${local===30?'boss':''} ${n===save.unlocked?'current':''}`;b.disabled=n>save.unlocked;
       b.innerHTML=`<span class="number">${String(local).padStart(2,'0')}</span><span class="status">${n>save.unlocked?'GESPERRT':local===30?'BOSS':n<save.unlocked?'GESCHAFFT':'BEREIT'}</span>`;
@@ -1153,7 +1337,7 @@
   const careerTabs={weekly:'careerWeekly',milestones:'careerMilestones',pass:'careerPass'};
   function questWaves(group,career){
     if(group==='milestones')return endlessRecord.wave;
-    return raceBoard.week===career.week?(raceBoard.own?.wave??0):0;
+    return raceBoard.week===career.week?Math.max(raceBoard.own?.wave??0,raceBoard.weekly.own?.wave??0):0;
   }
   function renderCareerSummary(){
     const career=C.sanitizeCareer(regular.career);
@@ -1234,6 +1418,17 @@
   $('careerBack').onclick=openMenu;
   for(const [tab,id] of Object.entries(careerTabs))$(id).onclick=()=>openCareer(tab);
   function renderShop(){
+    const synergies=C.activeSynergies(save);
+    const list=$('shopSynergies');
+    list.innerHTML='';
+    for(const rule of synergies){
+      const item=document.createElement('li');item.title=rule.detail;
+      const name=document.createElement('strong');name.textContent=rule.name;
+      const description=document.createElement('span');description.textContent=` · ${rule.detail}`;
+      item.append(name);item.append(description);list.append(item);
+    }
+    $('shopSynergyPanel').classList.toggle('hidden',!synergies.length);
+    $('shopSynergyLabel').textContent=`Synergien · ${synergies.map(rule=>rule.name).join(' · ')}`;
     if(endlessRun&&player)updateHud();
     $('shopTitle').innerHTML=endlessRun?'RUNDEN<em>-UPGRADES.</em>':'RÜSTE DICH <em>AUF.</em>';$('shopHint').textContent=endlessRun?'Nur für diesen Endloslauf. Eigene Münzen und XP; keine Wirkung auf normale Levels.':'Monster lassen XP und Münzen fallen. XP-Stufen geben Upgrade-Punkte.';
     $('shopCoins').textContent=adminMode?'∞':save.coins;$('shopXp').textContent=adminMode?'XP ∞':`XP ${save.xpLevel} · ${save.xp}/${C.xpRequired(save.xpLevel)}`;$('shopPoints').textContent=adminMode?'∞ UPGRADE-PUNKTE':`${save.skillPoints} UPGRADE-PUNKTE`;
@@ -1260,8 +1455,8 @@
   const studioAction={pattern:'studioBuyPattern',background:'studioUseBackground',effect:'studioUseEffect'};
   function studioStatus(message){$('studioStatus').textContent=message;}
   function commitProfile(next,statusId){
-    try{localStorage.setItem('stickman-siege-v3',JSON.stringify(next));}
-    catch{$(statusId).textContent='Speichern ist in diesem Browser gerade nicht möglich.';return false;}
+    try{writeProfile(next);}
+    catch{$(statusId).textContent=profileError||'Speichern ist in diesem Browser gerade nicht möglich.';return false;}
     regular=next;
     if(!adminMode&&!endlessRun)save=regular;
     storageAvailable=true;storageWarningShown=false;careerDirty=false;
@@ -1397,8 +1592,8 @@
   }
   const sliderDefs={
     sound:[['master','GESAMTLAUTSTÄRKE',0,100],['music','MUSIK',0,100],['sfx','SFX',0,100]],
-    graphics:[['particles','PARTIKELEFFEKTE',0,100],['shake','KAMERAWACKELN',0,100],['menuMotion','MENÜ-EFFEKTE',0,1],['reducedMotion','BEWEGUNG REDUZIEREN',0,1]],
-    mobile:[['joyX','JOYSTICK: ABSTAND LINKS',1,36],['joyY','JOYSTICK: ABSTAND UNTEN',1,36],['fireX','FEUER: ABSTAND RECHTS',1,36],['fireY','FEUER: ABSTAND UNTEN',1,36],['joyRadius','JOYSTICK-RADIUS',18,35],['joyDeadzone','JOYSTICK-TOTZONE',0,40]]
+    graphics:[['particles','PARTIKELEFFEKTE',0,100],['shake','KAMERAWACKELN',0,100],['menuMotion','MENÜ-EFFEKTE',0,1],['reducedMotion','BEWEGUNG REDUZIEREN',0,1],['highContrast','HOHER KONTRAST FÜR GEFAHRENZONEN',0,1]],
+    mobile:[['aimAssist','ZIELHILFE',0,1],['joyX','JOYSTICK: ABSTAND LINKS',1,36],['joyY','JOYSTICK: ABSTAND UNTEN',1,36],['fireX','FEUER: ABSTAND RECHTS',1,36],['fireY','FEUER: ABSTAND UNTEN',1,36],['joyRadius','JOYSTICK-RADIUS',18,35],['joyDeadzone','JOYSTICK-TOTZONE',0,40]]
   };
   motionPreference?.addEventListener?.('change',applySettings);
   const keyDefs=[['up','NACH OBEN'],['down','NACH UNTEN'],['left','NACH LINKS'],['right','NACH RECHTS'],['fire','SCHIESSEN'],['pause','PAUSE']];
@@ -1412,7 +1607,7 @@
     if(backup)return;
     const card=document.createElement('div');card.className='settings-card';
     const headings={sound:'TON & MUSIK',graphics:'GRAFIK',mobile:'HANDY-STEUERUNG',keyboard:'PC-STEUERUNG'};
-    const descriptions={sound:'Stelle Musik und Spielgeräusche getrennt ein.',graphics:'Reduziere Partikel und Kamerabewegung nach deinem Geschmack.',mobile:'Verschiebe Joystick und Feuerknopf über ihre Abstände zum Rand.',keyboard:'Tippe eine Taste an und drücke die neue Taste.'};
+    const descriptions={sound:'Stelle Musik und Spielgeräusche getrennt ein.',graphics:'Passe Effekte und die Sichtbarkeit von Angriffen an.',mobile:'Die Zielhilfe erfasst sichtbare Gegner. Ohne Hilfe zielst du mit der letzten Bewegungsrichtung.',keyboard:'Tippe eine Taste an und drücke die neue Taste.'};
     card.innerHTML=`<h3>${headings[state.settingsTab]}</h3><p>${descriptions[state.settingsTab]}</p>`;
     if(state.settingsTab==='keyboard'){
       for(const [id,label] of keyDefs){const row=document.createElement('div');row.className='key-row';row.innerHTML=`<span>${label}</span><button type="button" data-bind="${id}">${keyLabel(save.settings.keys[id])}</button>`;row.querySelector('button').onclick=()=>{armedBinding=id;row.querySelector('button').textContent='TASTE DRÜCKEN';};card.append(row);}
@@ -1438,7 +1633,7 @@
     if(fromPause&&state.settingsTab==='backup')state.settingsTab='sound';
     renderSettings();showScreen('settingsScreen');
   }
-  let pendingBackup=null;
+  let pendingBackup=null,backupRead=0;
   const backupBeforeImportKey='stickman-siege-before-import';
   function backupStatus(message){$('saveStatus').textContent=message;}
   function refreshUndo(){try{$('saveUndoBtn').classList.toggle('hidden',!localStorage.getItem(backupBeforeImportKey));}catch{$('saveUndoBtn').classList.add('hidden');}}
@@ -1454,31 +1649,49 @@
     }catch{backupStatus('Die Sicherung konnte nicht heruntergeladen werden.');}
   }
   async function selectBackup(file){
+    const selection=++backupRead;
     pendingBackup=null;$('saveRestoreBtn').classList.add('hidden');$('savePreview').classList.add('hidden');
     if(!file)return;
     if(file.size>1024*1024){backupStatus('Die Datei ist zu groß (maximal 1 MB).');return;}
     try{
-      pendingBackup=C.readBackup(JSON.parse(await file.text()));
+      const contents=await file.text();
+      if(selection!==backupRead)return;
+      pendingBackup=C.readBackup(JSON.parse(contents));
       const info=C.levelInfo(pendingBackup.unlocked),skin=C.SKINS.find(x=>x.id===pendingBackup.skin);
       $('savePreview').textContent=`Vorschau: ${pendingBackup.coins} Münzen · ${info.map.name}, Level ${info.local} · ${pendingBackup.ownedSkins.length} Skins · aktiv: ${skin.name}. Dein aktueller normaler Spielstand wird erst beim Bestätigen ersetzt.`;
       $('savePreview').classList.remove('hidden');$('saveRestoreBtn').classList.remove('hidden');
       backupStatus('Sicherung geprüft. Bestätige die Wiederherstellung, wenn diese Daten richtig sind.');
-    }catch(error){backupStatus(error.message||'Die Sicherung konnte nicht gelesen werden.');}
+    }catch(error){if(selection===backupRead)backupStatus(error.name==='SyntaxError'?'Die Sicherungsdatei ist kein gültiges JSON.':error.message||'Die Sicherung konnte nicht gelesen werden.');}
   }
-  function applyRegularSave(next){regular=next;admin.settings=regular.settings;save=adminMode?admin:regular;applySettings();renderSettings();renderMenu();pendingBackup=null;$('saveRestoreBtn').classList.add('hidden');$('savePreview').classList.add('hidden');refreshUndo();}
+  function applyRegularSave(next){
+    regular=next;admin.settings=regular.settings;save=adminMode?admin:regular;
+    careerDirty=false;storageAvailable=true;storageWarningShown=false;
+    applySettings();renderSettings();renderMenu();
+    ++backupRead;pendingBackup=null;$('saveRestoreBtn').classList.add('hidden');$('savePreview').classList.add('hidden');refreshUndo();
+  }
   function restoreBackup(){
     if(!pendingBackup)return;
+    if(profileError){backupStatus(profileError);return;}
+    let priorUndo;
     try{
+      priorUndo=localStorage.getItem(backupBeforeImportKey);
       localStorage.setItem(backupBeforeImportKey,JSON.stringify(regular));
-      localStorage.setItem('stickman-siege-v3',JSON.stringify(pendingBackup));
-      applyRegularSave(pendingBackup);backupStatus('Spielstand wiederhergestellt. Der vorherige Stand kann hier zurückgeholt werden.');
-    }catch{backupStatus('Speichern ist in diesem Browser nicht möglich. Dein bisheriger Stand bleibt aktiv.');}
+      writeProfile(pendingBackup);
+    }catch{
+      try{
+        if(priorUndo===null)localStorage.removeItem(backupBeforeImportKey);
+        else if(priorUndo!==undefined)localStorage.setItem(backupBeforeImportKey,priorUndo);
+      }catch{}
+      backupStatus('Speichern ist in diesem Browser nicht möglich. Dein bisheriger Stand bleibt aktiv.');return;
+    }
+    applyRegularSave(pendingBackup);backupStatus('Spielstand wiederhergestellt. Der vorherige Stand kann hier zurückgeholt werden.');
   }
   function undoBackup(){
     try{
       const previous=JSON.parse(localStorage.getItem(backupBeforeImportKey)||'null');
       if(!previous)throw new Error('Kein vorheriger Spielstand gefunden.');
-      const restored=C.sanitizeSave(previous);localStorage.setItem('stickman-siege-v3',JSON.stringify(restored));localStorage.removeItem(backupBeforeImportKey);
+      const restored=C.migrateSave(previous);writeProfile(restored);
+      try{localStorage.removeItem(backupBeforeImportKey);}catch{}
       applyRegularSave(restored);backupStatus('Der vorherige Spielstand wurde zurückgeholt.');
     }catch(error){backupStatus(error.message||'Der vorherige Stand konnte nicht zurückgeholt werden.');}
   }
@@ -1529,7 +1742,7 @@
     else if(state.tutorialStep===6&&t.bossDown)completeInteractiveTutorial();
   }
   function startTutorial(startsGame=false){
-    leaveEndless();
+    leaveEndless();state.environment=null;
     state.tutorialStartsGame=startsGame;state.tutorial={move:0,coin:false,xp:false,power:false,upgraded:false,bossDown:false,awarded:0};
     resetCombo();
     state.level=Math.min(save.unlocked,C.MAX_LEVEL);state.info={...C.levelInfo(1),map:trainingMap,boss:false};state.wave=1;state.toSpawn=0;state.spawned=0;state.time=0;state.musicTimer=0;state.musicNote=0;state.tutorialStep=0;
@@ -1585,14 +1798,15 @@
     const between=!!endlessRun&&state.endlessBreak;
     const delta=between?raceRun.delta:null;
     let hint=endlessRun?`Nachtgarten · ${state.completedWaves} Wellen · ${elapsedLabel(state.time)}`:'';
-    if(delta!==null){
-      const seconds=(Math.abs(delta)/10).toFixed(1).replace('.',',');
-      hint+=delta===0?' · Gleichauf mit dem Geist':` · ${seconds} s ${delta<0?'vor':'hinter'} dem Geist`;
-    }
-    $('pauseTitle').textContent=between?'WELLE GESCHAFFT.':'PAUSE.';
+    if(delta!==null)hint+=` · ${raceDeltaLabel(delta)}`;
+    const bossWon=between&&state.completedWaves%C.ENDLESS.bossEvery===0;
+    $('pauseRunStats').textContent=bossWon?`${state.kills} Kills · Beste Serie ${state.bestCombo} · ${state.earnedCoins} Münzen · ${state.earnedXp} XP`:'';
+    $('pauseRunSummary').textContent=bossWon?summaryDetails():'';
+    $('pauseTitle').textContent=bossWon?'BOSS BESIEGT.':between?'WELLE GESCHAFFT.':'PAUSE.';
     $('pauseHint').textContent=hint;
     $('resumeBtn').innerHTML=between?`WELLE ${state.wave+1} STARTEN`:'WEITERSPIELEN';
     $('restartBtn').innerHTML=endlessRun?'NEUER ENDLOSLAUF':'LEVEL NEU STARTEN';
+    $('menuFromPause').textContent=endlessRun?'LAUF BEENDEN':'ZUM MENÜ';
     $('shopFromPause').textContent=endlessRun?'RUNDEN-UPGRADES ✦':'UPGRADES & SKINS ✦';
     $('pauseScreen').classList.toggle('wave-break',between);
     renderModifiers();
@@ -1601,7 +1815,11 @@
   function resume(){if(state.mode!=='paused')return;if(endlessRun&&state.endlessBreak){state.endlessBreak=false;beginWave(state.wave+1,nextModifier);}state.mode='playing';state.last=performance.now();state.accumulator=0;showScreen(null);}
   function backFromPanel(){armedBinding=null;if(state.panelReturn==='pauseScreen'){state.mode='paused';showScreen('pauseScreen');}else openMenu();}
   $('endlessBtn').onclick=()=>startEndless();
-  $('raceBtn').onclick=openRaceBoard;$('raceBack').onclick=openMenu;$('raceStart').onclick=()=>startEndless();
+  $('raceBtn').onclick=openRaceBoard;$('raceBack').onclick=openMenu;$('raceStart').onclick=()=>startEndless(null,raceCategory);
+  $('raceMode').onchange=event=>{
+    raceCategory=event.target.value==='weekly'?'weekly':'standard';racePage=0;
+    refreshRaceBoard();$('raceStatus').textContent='';renderRaceBoard();
+  };
   $('racePrev').onclick=()=>{racePage--;renderRaceBoard();};
   $('raceNext').onclick=()=>{racePage++;renderRaceBoard();};
   $('shopPrev').onclick=()=>{shopPage--;renderShop();};
@@ -1629,9 +1847,9 @@
   document.querySelectorAll('[data-back="menu"]').forEach(b=>b.onclick=backFromPanel);
   document.querySelectorAll('#shopTabs button').forEach(b=>b.onclick=()=>{state.shopTab=b.dataset.tab;shopPage=0;renderShop();});
   document.querySelectorAll('#settingsTabs button').forEach(b=>b.onclick=()=>{state.settingsTab=b.dataset.settingsTab;renderSettings();});
-  $('saveExportBtn').onclick=exportSave;$('saveImportBtn').onclick=()=>$('saveFileInput').click();$('saveFileInput').onchange=e=>{selectBackup(e.target.files?.[0]);e.target.value='';};$('saveRestoreBtn').onclick=restoreBackup;$('saveUndoBtn').onclick=undoBackup;refreshUndo();
+  $('saveExportBtn').onclick=exportSave;$('saveImportBtn').onclick=()=>$('saveFileInput').click();$('saveFileInput').onchange=e=>{const file=e.target.files?.[0];e.target.value='';return selectBackup(file);};$('saveRestoreBtn').onclick=restoreBackup;$('saveUndoBtn').onclick=undoBackup;refreshUndo();
   $('tutorialAgainBtn').onclick=()=>startTutorial(false);$('tutorialUpgradeBtn').onclick=()=>{if(state.mode!=='tutorial'||state.tutorialStep!==5)return;player.trainingBonus=true;state.tutorial.upgraded=true;flashEffect('ring',player.x,player.y,'#a4ffdf',.6,{r:90});sfx('power');};$('tutorialNext').onclick=()=>{if(state.mode!=='tutorialComplete')return;if(state.tutorialStartsGame)startLevel(Math.min(save.unlocked,C.MAX_LEVEL));else openMenu();};$('tutorialSkip').onclick=skipTutorial;
-  $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>endlessRun?startEndless(raceRun?.ghost):startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=openMenu;
+  $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>endlessRun?startEndless(raceRun?.ghost,raceRun?.category):startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=()=>{if(endlessRun)finishEndless();else openMenu();};
   $('resultShop').onclick=()=>openShop(false);$('resultMenu').onclick=openMenu;
   function keyOf(e){return e.key.toLowerCase();}
   addEventListener('keydown',e=>{if(portrait)return;const k=keyOf(e);if(state.screen==='updatesScreen'){if(k==='escape'){e.preventDefault();closeUpdates();}return;}if(['raceScreen','studioScreen','careerScreen'].includes(state.screen)){if(k==='escape'){e.preventDefault();openMenu();}return;}if(k===' '&&state.mode==='paused'&&e.target?.tagName==='BUTTON'&&!armedBinding)return;if(armedBinding){e.preventDefault();if(Object.entries(save.settings.keys).some(([action,key])=>action!==armedBinding&&key===k)){toast('TASTE BEREITS VERGEBEN');return;}save.settings.keys[armedBinding]=k;regular.settings.keys[armedBinding]=k;armedBinding=null;persist(true);renderSettings();return;}
@@ -1707,7 +1925,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden){resetControls();if(state.mode==='playing')pause();}});
   addEventListener('pagehide',()=>{flushCareer();resetControls();});
   if(location.hostname==='localhost'||location.hostname==='127.0.0.1')window.__SIEGE_QA__={
-    snapshot:()=>({screen:state.screen,playerBulletCount:bullets.length,endless:!!endlessRun,completedWaves:state.completedWaves||0,record:{...endlessRecord},upgrades:{...save.upgrades},weapons:[...save.weapons],skillPoints:save.skillPoints,mode:state.mode,level:state.level,map:state.info.map.id,wave:state.wave,eliteSlot:state.eliteSlot,eliteSpawned:state.eliteSpawned,lootCompass:state.lootCompass?{...state.lootCompass}:null,adminMode,adminOptions:{...adminOptions},tutorialStep:state.tutorialStep,tutorial:state.tutorial?{...state.tutorial}:null,
+    snapshot:()=>({screen:state.screen,playerBulletCount:bullets.length,shots:bullets.map(({kind,damage,pierce,bounce,splash,slow,chain})=>({kind,damage,pierce,bounce,splash,slow,chain})),mutator:raceRun?.mutator.id||'standard',bestCombo:state.bestCombo,endless:!!endlessRun,completedWaves:state.completedWaves||0,record:{...endlessRecord},upgrades:{...save.upgrades},weapons:[...save.weapons],skillPoints:save.skillPoints,mode:state.mode,level:state.level,map:state.info.map.id,wave:state.wave,eliteSlot:state.eliteSlot,eliteSpawned:state.eliteSpawned,lootCompass:state.lootCompass?{...state.lootCompass}:null,adminMode,adminOptions:{...adminOptions},tutorialStep:state.tutorialStep,tutorial:state.tutorial?{...state.tutorial}:null,
       player:player?{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,ammo:player.ammo,reloadTimer:player.reloadTimer,cooldowns:{...player.cooldowns},buffs:{...player.buffs}}:null,
       view:{width:world.viewW,height:world.viewH,cameraX:world.cameraX,cameraY:world.cameraY,mapW:world.mapW,mapH:world.mapH,spawnClear:player?!blocked(player.x,player.y,player.r+30):false},
       enemies:enemies.map(e=>({type:e.type,elite:!!e.elite,hp:e.hp,x:e.x,y:e.y,speed:e.speed,charge:e.charge?{...e.charge}:null})),pickups:pickups.map(p=>({kind:p.kind,power:p.power,x:p.x,y:p.y,life:p.life,value:p.value})),coins:save.coins,xp:save.xp,xpLevel:save.xpLevel,rewardClaimed:save.tutorialRewardClaimed,
@@ -1721,7 +1939,8 @@
     collectPickup:kind=>{if(!player)return;const p={kind,power:kind==='power'?'rapid':undefined,x:player.x,y:player.y,r:9,value:100,life:10,t:0};pickups.push(p);collectPickup(p);},
     setPlayer:(x,y)=>{if(player){player.x=x;player.y=y;cameraToPlayer(1);updateHud();}},step:update
   };
-  try{const probe='stickman-siege-storage-check';localStorage.setItem(probe,'1');storageAvailable=localStorage.getItem(probe)==='1';localStorage.removeItem(probe);}catch{storageAvailable=false;}
+  try{const probe='stickman-siege-storage-check';localStorage.setItem(probe,'1');storageAvailable=!profileError&&localStorage.getItem(probe)==='1';localStorage.removeItem(probe);}catch{storageAvailable=false;}
+  if(storageAvailable&&needsMigration)persist(true);
   refreshRaceBoard();applySettings();renderMenu();paintMenuFigure();showScreen('menu');
   try{if(localStorage.getItem('stickman-siege-updates-seen')!==C.UPDATE_ID)openUpdates();}catch{openUpdates();}
   if(!storageAvailable){storageWarningShown=true;toast('LOKALES SPEICHERN NICHT MÖGLICH · EINSTELLUNGEN ÖFFNEN',5);}

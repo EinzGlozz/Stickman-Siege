@@ -1,4 +1,4 @@
-# Stickman Siege · Version 24
+# Stickman Siege · Version 25
 
 Ein 2D-Stickman-Shooter für Handy und Computer. Du kämpfst gegen Zombies, Skelette, Ghule, Golems, Geister und Dämonen, sammelst Münzen, XP und animierte Powerups, kaufst Upgrades und besiegst Kartenbosse.
 
@@ -14,14 +14,24 @@ Die Web-Version läuft lokal in deinem Browser. Spielstände und Einstellungen b
 | --- | --- |
 | **Android** | Den Spiel-Link in **Chrome** öffnen → Menü **⋮** → **App installieren** oder **Zum Startbildschirm hinzufügen**. |
 | **iPhone / iPad** | Den Spiel-Link in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**. |
-| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v24.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
+| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v25.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
 
 Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusätzlich eine ältere [Test-APK mit Nachtgarten](https://github.com/EinzGlozz/Stickman-Siege/blob/codex/android-apk/README-ANDROID.md). Die jüngsten Änderungen sind in der Web-App und im aktuellen PC-ZIP enthalten.
 
-## Releases v13 bis v24
+## Neu in v25
+
+- **Synergien.** Bogen + Autopfeile geben mehr Durchschuss. Ziegelwerfer + Ziegelregen vergrößern Explosionen. Fußballkanone + Ballhagel geben einen zusätzlichen Abpraller. Der Schutzorb ergänzt je nach Waffe Frostschrot, Kettenfunke und Sammelfeld.
+- **Wochenmutatoren.** In der Bestenliste wählst du Standard oder den Wochenmutator. Glas-Kanone, Adrenalin und Perk-Fokus wechseln montags um 00:00 UTC. Jede Kategorie hat eigene Läufe und Geister. Ein laufender Versuch behält seine Regeln. Geisterdateien der Version 1 gehören zur Standardliste.
+- **Karten.** Deckungsgras erhöht das Lauftempo, Rückenwind das Projektiltempo, Grabnebel verringert die Reichweite von Fernkampfmonstern. Glutstein verstärkt Salven nahe Deckung, Glatteis beschleunigt auf markierten Feldern und Leitbahnen vergrößern dort den Sammelradius.
+- **Spielgefühl.** Der Nachladestreifen zeigt den Fortschritt bis zum vollen Magazin. Der Magnetimpuls jeder fünften Eliminierung einer Serie erhöht zwei Sekunden lang den Sammelradius. Die optionale Einstellung für hohen Kontrast macht Warnflächen besser erkennbar. Zielhilfe ist standardmäßig aktiv. Ohne Zielhilfe nutzt Touch die letzte Bewegungsrichtung. Die Maus zielt weiterhin direkt.
+- **Auswertung.** Nach Boss-Siegen und beendeten Nachtgarten-Läufen siehst du die beste Serie, Ausrüstungseffekte, Beute und den letzten gemeinsamen Wellenvergleich mit dem Geist.
+- **Sicherung.** Das Spiel ergänzt bei älteren lokalen Daten `schemaVersion: 1`. Das JSON-Backup-Format bleibt kompatibel. Eine Vorschau geht der Wiederherstellung voraus, und ein vorheriger Stand lässt sich zurückholen. Ein unbekanntes Schema bleibt lokal geschützt.
+
+## Releases v13 bis v25
 
 | Version | Änderungen |
 | --- | --- |
+| [v25](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v25) | Synergien, Wochenmutatoren und Spielstand-Migration |
 | [v24](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v24) | Kompaktes Tutorial |
 | [v23](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v23) | Safari-Zoomschutz |
 | [v22](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v22) | Neue Figuren |
@@ -126,6 +136,15 @@ Unter **Einstellungen → Handy-Steuerung** kannst du Positionen, Joystick-Radiu
 
 ## Entwicklung und Tests
 
-Die Web-App liegt in `dist/` und benötigt zur Laufzeit keine externen Pakete. Für einen lokalen Test: `python3 -m http.server 8765 --directory dist`, dann `http://localhost:8765` öffnen. Regel- und Tutorialtests: `node --test tests/*.test.js`.
+Die Web-App liegt in `dist/` und verwendet keine externen Runtime-Pakete. GitHub Pages nutzt die gespiegelten Dateien im Repository-Hauptverzeichnis. Änderungen an der Anwendung kommen in `dist/`.
+
+```sh
+node tools/sync-web.js
+node tools/sync-web.js --check
+node --test tests/*.test.js
+python3 -m http.server 8765 --directory dist
+```
+
+Der lokale Server läuft unter `http://localhost:8765`. Der bestehende GitHub-Workflow veröffentlicht ZIP und Patch Notes aus `release-manifest.json`. Das PC-ZIP enthält die zum Release gehörenden Dateien aus `dist/`.
 
 `tools/generate_icons.py` erzeugt die App-Icons. Der Quellcode liegt auch im [GitHub-Repository](https://github.com/EinzGlozz/Stickman-Siege). GitHub Pages ist zusätzlich nutzbar, sobald es im Repository unter **Settings → Pages → Deploy from a branch → main / (root)** aktiviert wird.

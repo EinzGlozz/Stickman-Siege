@@ -1,11 +1,31 @@
-const CACHE='stickman-siege-compact-tutorial-20261130';
-const FILES=['./','./index.html','./style.css','./core.js','./game.js','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./assets/patch-magazine.svg','./assets/patch-fire.svg','./assets/patch-garden.svg'];
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));});
-self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
+const CACHE_PREFIX='stickman-siege-';
+const CACHE=CACHE_PREFIX+'v25';
+const FILES=['./','./index.html','./style.css?v=25','./core.js?v=25','./game.js?v=25','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./assets/patch-magazine.svg','./assets/patch-fire.svg','./assets/patch-garden.svg'];
+
+self.addEventListener('install',event=>{
+  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',event=>{
+  event.waitUntil(caches.keys().then(keys=>Promise.all(keys
+    .filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE)
+    .map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+});
 self.addEventListener('fetch',event=>{
-  if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;
-  event.respondWith(fetch(event.request).then(response=>{
-    if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
-    return response;
-  }).catch(()=>caches.match(event.request).then(cached=>cached||caches.match('./'))));
+  const request=event.request;
+  if(request.method!=='GET'||new URL(request.url).origin!==self.location.origin)return;
+  event.respondWith((async()=>{
+    try{
+      const response=await fetch(request);
+      if(response.ok){
+        const copy=response.clone();
+        try{await (await caches.open(CACHE)).put(request,copy);}catch{}
+      }
+      return response;
+    }catch{
+      const cache=await caches.open(CACHE);
+      return (await cache.match(request))
+        || (request.mode==='navigate'&&await cache.match('./index.html'))
+        || Response.error();
+    }
+  })());
 });

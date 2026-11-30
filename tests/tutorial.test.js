@@ -278,6 +278,37 @@ test('shared settings persist from admin mode without storing admin resources',(
   assert.match(second.el('settingsGrid').children.at(-1).children[1].innerHTML,/value="17"/);
 });
 
+test('legacy local profiles are migrated and unknown versions cannot be overwritten',()=>{
+  const legacy=C.defaultSave();delete legacy.schemaVersion;legacy.coins=83;legacy.tutorialDone=true;
+  const previous=JSON.stringify(legacy),storage=new Map([['stickman-siege-v1',previous]]);
+  const h=gameHarness({storage});
+  assert.equal(h.qa.snapshot().coins,83);
+  assert.equal(JSON.parse(storage.get('stickman-siege-v3')).schemaVersion,C.SAVE_SCHEMA);
+  assert.equal(storage.get('stickman-siege-v1'),previous);
+  const future=JSON.stringify({...legacy,schemaVersion:99});
+  storage.set('stickman-siege-v3',future);
+  const blocked=gameHarness({storage});
+  blocked.qa.startLevel(1);blocked.qa.collectPickup('coin');
+  assert.equal(storage.get('stickman-siege-v3'),future);
+  assert.match(blocked.el('storageStatus').textContent,/Version/);
+});
+
+test('backup preview does not overwrite the profile and can be restored then undone',async()=>{
+  const profile=C.defaultSave();profile.coins=55;
+  const storage=new Map([['stickman-siege-v3',JSON.stringify(profile)]]);
+  const h=gameHarness({storage}),backup=C.createBackup({...profile,coins:277});
+  delete backup.save.schemaVersion;
+  const text=JSON.stringify(backup);
+  await h.el('saveFileInput').onchange({target:{files:[{size:text.length,text:async()=>text}]}});
+  assert.match(h.el('savePreview').textContent,/277 Münzen/);
+  assert.equal(JSON.parse(storage.get('stickman-siege-v3')).coins,55);
+  h.el('saveRestoreBtn').onclick();
+  assert.equal(JSON.parse(storage.get('stickman-siege-v3')).coins,277);
+  h.el('saveUndoBtn').onclick();
+  assert.equal(JSON.parse(storage.get('stickman-siege-v3')).coins,55);
+  assert.equal(storage.has('stickman-siege-before-import'),false);
+});
+
 test('endless loot and real shop purchases cannot change campaign progress or upgrades',()=>{
   const original=C.defaultSave();original.coins=1234;original.unlocked=12;original.tutorialDone=true;
   original.upgrades.damage=7;original.upgrades.health=4;original.weapons=['rifle'];original.ownedWeapons.push('rifle');
@@ -296,7 +327,7 @@ test('endless loot and real shop purchases cannot change campaign progress or up
   assert.equal(h.qa.snapshot().player.maxHp,124);assert.equal(h.qa.snapshot().player.hp,124);
   assert.equal(h.el('hudCoins').textContent,h.qa.snapshot().coins);
   assert.equal(storage.get('stickman-siege-v3'),raw);
-  h.el('menuFromPause').onclick();
+  h.el('menuFromPause').onclick();h.el('resultMenu').onclick();
   assert.equal(h.qa.snapshot().endless,false);assert.equal(h.qa.snapshot().coins,1234);
   assert.equal(h.qa.snapshot().upgrades.damage,7);assert.equal(h.qa.snapshot().upgrades.health,4);
   h.qa.startLevel(12);assert.equal(h.qa.snapshot().player.maxHp,196);
@@ -318,7 +349,7 @@ test('endless waves continue past campaign limits and pause for a round-only sho
   assert.equal(JSON.parse(h.storage.get('stickman-siege-endless-v1')).wave,1000);
   assert.equal(h.storage.has('stickman-siege-v3'),false);
   const best=JSON.parse(h.storage.get('stickman-siege-endless-v1'));
-  h.qa.startEndless();h.qa.step(30);h.el('menuFromPause').onclick();
+  h.qa.startEndless();h.qa.step(30);h.el('menuFromPause').onclick();h.el('resultMenu').onclick();
   assert.deepEqual(JSON.parse(h.storage.get('stickman-siege-endless-v1')),best,'a lower-wave run must not mix its longer time into the best run');
 });
 
@@ -331,7 +362,7 @@ test('endless restart resets purchases and death leaves the campaign byte-for-by
   assert.equal(h.qa.snapshot().wave,1);assert.equal(h.qa.snapshot().player.hp,100);
   h.el('pauseBtn').onclick();h.qa.collectPickup('coin');h.el('restartBtn').onclick();
   assert.equal(h.qa.snapshot().coins,0);assert.equal(h.qa.snapshot().wave,1);
-  h.el('menuFromPause').onclick();assert.equal(h.qa.snapshot().coins,77);
+  h.el('menuFromPause').onclick();h.el('resultMenu').onclick();assert.equal(h.qa.snapshot().coins,77);
   const reloaded=gameHarness({storage});assert.equal(reloaded.qa.snapshot().coins,77);
   assert.equal(reloaded.qa.snapshot().endless,false);
 });
@@ -346,7 +377,7 @@ test('endless disables admin advantages and keeps only shared settings across mo
   h.el('settingsGrid').children.at(-1).children[1].querySelector('input').oninput({target:{value:'19'}});
   const disk=JSON.parse(storage.get('stickman-siege-v3'));
   assert.equal(disk.coins,42);assert.equal(disk.settings.music,19);assert.equal(disk.upgrades.health,0);
-  h.el('menuFromPause').onclick();assert.equal(h.qa.snapshot().adminMode,true);
+  h.el('menuFromPause').onclick();h.el('resultMenu').onclick();assert.equal(h.qa.snapshot().adminMode,true);
   h.el('adminProfileBtn').onclick();assert.equal(h.qa.snapshot().coins,42);
 });
 
@@ -555,7 +586,7 @@ test('endless records can be shared, imported, selected as playable ghosts and r
   h.qa.startEndless();
   h.key('d',true);h.qa.step(.6);h.key('d',false);
   h.qa.endWaveForTest();h.qa.step(1.3);
-  h.el('menuFromPause').onclick();h.el('raceBtn').onclick();
+  h.el('menuFromPause').onclick();h.el('resultMenu').onclick();h.el('raceBtn').onclick();
   h.el('raceAlias').value='Nachtläufer';
   await h.el('raceShare').onclick();
   const payload=C.readGhost(JSON.parse(shared),C.raceWeek());
@@ -621,13 +652,54 @@ test('kill streak celebrates ten eliminations and expires on active time only',(
     h.qa.step(.02);
   }
   assert.equal(h.qa.snapshot().combo,10);
-  assert.match(h.el('comboBadge').textContent,/10er Kill-Serie/);
+  assert.match(h.el('comboCount').textContent,/10er Kill-Serie/);
+  assert.match(h.el('comboEffect').textContent,/Magnetimpuls/);
   h.el('pauseBtn').onclick();h.qa.step(15);
   assert.equal(h.qa.snapshot().combo,10);
   h.el('resumeBtn').onclick();h.qa.step(C.COMBO_WINDOW+.1);
   assert.equal(h.qa.snapshot().combo,0);
+  assert.equal(h.el('comboEffect').textContent,'');
+  assert.equal(h.qa.snapshot().bestCombo,10);
   h.qa.spawnEnemy();h.qa.damageFirstEnemy(999);
   assert.equal(h.qa.snapshot().combo,1);
+});
+
+test('bow synergy is shown in equipment and adds piercing without using more ammo',()=>{
+  const profile=C.defaultSave();profile.tutorialDone=true;
+  profile.ownedWeapons.push('bow');profile.weapons=['bow'];
+  profile.ownedPerks=['arrows'];profile.perks=['arrows'];
+  const h=gameHarness({storage:new Map([['stickman-siege-v3',JSON.stringify(profile)]])});
+  h.el('shopBtn').onclick();
+  assert.match(h.el('shopSynergyLabel').textContent,/Doppelte Spitze/);
+  h.qa.startLevel(1);h.qa.firePlayer();
+  assert.equal(h.qa.snapshot().player.ammo,4);
+  assert.equal(h.qa.snapshot().shots[0].pierce,2);
+  h.qa.beginWave(3);h.qa.finish(true);
+  assert.match(h.el('resultSummary').textContent,/Doppelte Spitze/);
+});
+
+test('weekly runs save a separate record and can end with a summary',()=>{
+  const profile=JSON.stringify(C.defaultSave()),storage=new Map([['stickman-siege-v3',profile]]);
+  const h=gameHarness({storage}),mutator=C.weeklyMutator();
+  const clear=()=>{h.qa.endWaveForTest();h.qa.step(1.3);};
+  h.qa.startEndless();clear();
+  h.el('menuFromPause').onclick();h.el('resultMenu').onclick();
+  h.el('raceBtn').onclick();h.el('raceMode').onchange({target:{value:'weekly'}});
+  h.el('raceStart').onclick();
+  assert.equal(h.qa.snapshot().mutator,mutator.id);
+  assert.equal(h.qa.snapshot().player.maxHp,mutator.maxHp??100);
+  h.qa.firePlayer();
+  assert.ok(Math.abs(h.qa.snapshot().shots[0].damage-18*(mutator.weaponDamage??1))<1e-6);
+  for(let i=0;i<5;i++){h.qa.spawnEnemy();h.qa.damageFirstEnemy(1000);}
+  clear();
+  const records=JSON.parse(storage.get('stickman-siege-weekly-races-v1'));
+  assert.equal(records.own.mutator,'standard');
+  assert.equal(C.readGhost(records.weekly.own,C.raceWeek()).mutator,mutator.id);
+  h.el('menuFromPause').onclick();
+  assert.equal(h.qa.snapshot().mode,'result');
+  assert.match(h.el('resultText').textContent,/1 Welle geschafft/);
+  assert.equal(h.el('resultCombo').textContent,5);
+  assert.equal(storage.get('stickman-siege-v3'),profile);
 });
 
 test('campaign progress can be claimed through the quest and pass screens after reload',()=>{

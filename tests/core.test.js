@@ -234,6 +234,86 @@ test('backup import rejects unrelated or incomplete files and sanitizes values',
   assert.equal(C.readBackup(backup).unlocked,C.MAX_LEVEL);
 });
 
+test('legacy saves migrate to a versioned profile without changing purchases or settings',()=>{
+  const legacy=C.defaultSave();
+  delete legacy.schemaVersion;
+  legacy.coins=64;legacy.unlocked=34;legacy.settings.music=15;
+  legacy.ownedWeapons.push('bow');legacy.weapons=['bow'];
+  const migrated=C.migrateSave(legacy);
+  assert.equal(migrated.schemaVersion,C.SAVE_SCHEMA);
+  assert.deepEqual(migrated,{...legacy,schemaVersion:C.SAVE_SCHEMA});
+  assert.deepEqual(C.readBackup({format:C.BACKUP_FORMAT,version:1,save:legacy}),migrated);
+  assert.throws(()=>C.migrateSave({...legacy,schemaVersion:99}),/Version/);
+  assert.throws(()=>C.readBackup({format:C.BACKUP_FORMAT,version:1,save:{...legacy,settings:[]}}),/beschädigt/);
+  assert.equal(C.migrateSave({...legacy,coins:{toString:4},tutorialDone:'false'}).coins,0);
+  assert.equal(C.migrateSave({...legacy,tutorialDone:'false'}).tutorialDone,false);
+});
+
+test('ghost validation distinguishes inconsistent times, invalid coordinates and missing fields',()=>{
+  const week='2026-11-30';
+  const ghost={format:C.RACE.format,version:1,id:'safe-ghost-001',week,name:'Gast',wave:1,ticks:7,splits:[7],path:[1100,1100]};
+  assert.throws(()=>C.readGhost({...ghost,name:null},week),/Laufdaten/);
+  assert.throws(()=>C.readGhost({...ghost,week:'2026-12-01'},week),/Laufdaten/);
+  assert.throws(()=>C.readGhost({...ghost,ticks:6},week),/Zwischenzeiten/);
+  assert.throws(()=>C.readGhost({...ghost,path:[1100,null]},week),/Bewegungsspur/);
+  assert.throws(()=>C.readGhost({...ghost,wave:251,ticks:251,splits:Array.from({length:250},(_,i)=>i+2)},week),/Zwischenzeiten/);
+});
+
+test('all six synergies require both slots and expose only their own projectile effects',()=>{
+  assert.equal(C.SYNERGIES.length,6);
+  assert.deepEqual(C.activeSynergies(C.defaultSave()),[]);
+  for(const rule of C.SYNERGIES){
+    const equipped={weapons:[rule.weapon],perks:[rule.perk]};
+    assert.deepEqual(C.activeSynergies(equipped),[rule]);
+    assert.deepEqual(C.activeSynergies({...equipped,weapons:[]}),[]);
+    assert.deepEqual(C.activeSynergies({...equipped,perks:[]}),[]);
+    assert.deepEqual(C.synergyShot(equipped,rule.weapon),rule.shot);
+    assert.deepEqual(C.synergyShot(equipped,rule.perk,true),rule.auto?rule.shot:undefined);
+  }
+});
+
+test('weekly mutators rotate on Monday UTC and replays cannot switch their board',()=>{
+  const mutator=utc=>C.weeklyMutator(C.raceWeek(Date.parse(utc)));
+  const before=mutator('2026-12-06T23:59:59Z'),after=mutator('2026-12-07T00:00:00Z');
+  assert.equal(before.id,'glass');assert.equal(before.maxHp,65);assert.equal(before.weaponDamage,1.25);
+  assert.equal(after.id,'adrenaline');assert.equal(after.move,1.15);assert.equal(after.damageTaken,1.15);
+  assert.equal(mutator('2026-12-14T00:00:00Z').startPerk,'arrows');
+  assert.equal(mutator('2026-12-21T00:00:00Z').id,before.id);
+  const ghost={format:C.RACE.format,version:C.RACE.version,id:'separate-boards',week:'2026-11-30',
+    mutator:before.id,name:'Gast',wave:1,ticks:10,splits:[10],path:[1100,1100]};
+  assert.equal(C.readGhost(ghost,ghost.week).mutator,'glass');
+  assert.equal(C.readGhost({...ghost,version:1},ghost.week).mutator,'standard');
+  assert.throws(()=>C.readGhost({...ghost,mutator:after.id},ghost.week),/Wochenmutator/);
+  assert.throws(()=>C.readGhost({...ghost,mutator:undefined},ghost.week),/Wochenmutator/);
+});
+
+test('environment rewards follow cover and marked tiles for the six campaigns only',()=>{
+  assert.deepEqual(Object.keys(C.ENVIRONMENTS),C.MAPS.map(map=>map.id));
+  assert.equal(C.environmentAt('grass',0,0,false),null);
+  assert.equal(C.environmentAt('grass',0,0,true).move,1.08);
+  assert.equal(C.environmentAt('desert',0,0,true),null);
+  assert.equal(C.environmentAt('desert',0,0,false).shotSpeed,1.1);
+  assert.equal(C.environmentAt('grave',0,0,false).enemyRange,466);
+  assert.equal(C.environmentAt('volcano',0,0,true).damage,1.12);
+  assert.equal(C.environmentAt('frost',C.ENV_TILE*2,0,false).move,1.1);
+  assert.equal(C.environmentAt('neon',C.ENV_TILE*4,0,false).magnet,30);
+  assert.equal(C.environmentAt('frost',0,0,false),null);
+  assert.equal(C.environmentAt('garden',0,0,false),null);
+});
+
+test('reload progress is bounded and new accessibility options keep older controls intact',()=>{
+  assert.equal(C.reloadProgress(1.8),0);
+  assert.equal(C.reloadProgress(.9),.5);
+  assert.equal(C.reloadProgress(0),1);
+  const defaults=C.migrateSave({settings:{music:20}});
+  assert.equal(defaults.settings.aimAssist,1);
+  assert.equal(defaults.settings.highContrast,0);
+  assert.equal(defaults.settings.music,20);
+  const restored=C.readBackup(C.createBackup({...defaults,settings:{...defaults.settings,aimAssist:0,highContrast:1}}));
+  assert.equal(restored.settings.aimAssist,0);
+  assert.equal(restored.settings.highContrast,1);
+});
+
 test('admin test profile has all maps, equipment and resources', () => {
   const admin = C.adminSave();
   assert.equal(admin.unlocked, C.MAX_LEVEL);

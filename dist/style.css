@@ -553,3 +553,68 @@
   .home-mode small,.home-spot small{font-size:11px}
   .home-links{gap:3px}
 }
+
+.hud-notices{
+  position:absolute;top:calc(var(--hud-top) + 58px);left:var(--hud-left);right:var(--hud-right);
+  display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
+}
+.hud-notices .run-tags{min-width:0;display:grid;justify-items:start;gap:4px}
+.hud-notices .challenge-hud,.hud-notices .buff-bar,.hud-notices .boss-hud{position:static;margin:0}
+.hud-notices .challenge-hud{font-size:.75rem;overflow-wrap:anywhere}
+.hud-notices .buff-bar{justify-content:flex-start}
+.hud-notices .boss-hud{align-self:flex-start;min-width:0;width:min(180px,34vw);flex:none}
+.hud-notices .boss-hud span{line-height:1.2;display:block;overflow-wrap:anywhere}
+.boss-hud #bossWarning{display:block;color:#ffeba5;font-size:.6875rem;line-height:1.2;margin-top:3px;overflow-wrap:anywhere}
+.boss-hud #bossWarning:empty{display:none}
+.combo-badge small{display:block;font-size:.6875rem;color:#fff1c9}
+.combo-badge small:empty,.hud-notices .buff-bar:empty{display:none}
+@media(max-height:480px) and (orientation:landscape){
+  .hud-notices{top:calc(var(--hud-top) + 60px)}
+  .hud-notices .boss-hud{padding:5px 8px}
+  .hud-notices .challenge-hud{padding:3px 5px}
+}
+@media(max-height:320px) and (orientation:landscape){
+  .wave-break .pause-modal{padding:8px 10px}
+  .wave-break .pause-modal .panel-subtitle{margin:3px 0 5px}
+  .wave-break .pause-actions .secondary-button{min-height:38px}
+  .wave-break .primary-button{min-height:42px;margin-top:6px}
+}
+
+.race-rules{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:5px 0 8px}
+.race-rules label{display:flex;gap:6px;align-items:center;color:#d7e6ee;font-size:.75rem}
+.race-rules #raceRule{margin:0;font-size:.75rem}
+.race-rules select{max-width:13rem}
+.shop-synergies,.map-mechanic{color:#c9e5ea;font-size:.8125rem}
+.shop-synergies{border:1px solid #40697b;margin:0 0 7px;background:#142b3a}
+.shop-synergies summary{padding:6px 8px;min-height:40px;align-content:center;cursor:pointer;color:#a5efe4;font-weight:750}
+.shop-synergies ul{margin:0;padding:4px 11px 8px 26px}
+.map-mechanic{margin:0 0 8px}
+.result-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.result-stats div{min-width:0;padding:7px 6px}
+.result-stats span{letter-spacing:.04em}
+.result-modal .run-summary,.pause-modal .run-summary{color:#b9e8df;font-size:.75rem;line-height:1.3;margin:3px 0 5px}
+.run-summary:empty{display:none}
+@media(max-height:320px) and (orientation:landscape){
+  .race-rules select{min-height:40px}
+  .wave-break .pause-modal{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:4px 8px;align-content:start}
+  .wave-break .pause-modal h2,.wave-break .pause-modal p{grid-column:1/-1;margin:0}
+  .wave-break .pause-modal #pauseHint{margin:0 0 2px}
+  .wave-break .pause-modal h2{font-size:clamp(23px,5.1vw,30px)}
+  .wave-break .pause-modal .run-summary{font-size:.6875rem}
+  .wave-break #waveChoices{grid-column:1;grid-row:5/7}
+  .wave-break #resumeBtn{grid-column:2;grid-row:5;margin:0}
+  .wave-break .pause-actions{grid-column:2;grid-row:6;margin:0;gap:4px}
+  .wave-break .pause-actions .secondary-button{display:block;padding:4px 5px;font-size:.625rem;letter-spacing:.02em;overflow-wrap:anywhere}
+  .wave-break #waveChoices.hidden ~ #resumeBtn,.wave-break #waveChoices.hidden ~ .pause-actions{grid-column:1/-1}
+  .wave-break .wave-choice{font-size:.75rem;min-height:48px}
+  .wave-break .wave-choice strong{font-size:.75rem}
+  .wave-break .wave-choice small{font-size:.625rem}
+  .result-modal{padding:9px 12px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.7fr);gap:4px 6px}
+  .result-modal > :not(button){grid-column:1/-1;margin:0}
+  .result-modal h2{font-size:34px}
+  .result-modal .primary-button,.result-modal .secondary-button{min-height:40px;margin:0;padding:4px 8px}
+  .result-modal:has(#resultShop.hidden) #resultPrimary{grid-column:span 2}
+  .result-modal #resultMenu{grid-column:3;margin:0;min-height:40px;padding:0 4px;border:1px solid #48616d}
+  .result-modal .result-stats{margin:6px 0}
+  .result-modal .result-stats strong{font-size:1.25rem}
+}

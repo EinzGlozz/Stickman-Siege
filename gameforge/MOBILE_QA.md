@@ -12,3 +12,12 @@ Diese Prüfliste auf **iOS Safari** und **Android Chrome** im Querformat ausfüh
 - [ ] Eine späte Welle mit vielen Gegnern, einem Trefferstil und hoher Partikelstärke spielen. Bildrate und lange Frames erfassen und mit aktivierter Option „Bewegung reduzieren“ vergleichen.
 
 Der Desktopbrowser-Test des Skin-Studios umfasste Vorschau, Käufe, Reload und einen vorhandenen Skin aus einem alten Testspielstand. Der synthetische Lasttest maß bei 844 × 390 über etwa 6,5 Sekunden 58,4 FPS mit 18 aktiven Gegnern und bis zu 80 Partikeln. Die Messung erfolgte ohne echtes Mobilgerät und bestätigt keine bestimmte Bildrate auf iOS oder Android.
+
+## v25 auf echten Mobilgeräten
+
+- [ ] Ein v24-Spiel mit Fortschritt öffnen und v25 darüber laden. Münzen, Ausrüstung, Tutorialbonus und Einstellungen vergleichen. Ein altes Backup erst ansehen, dann einspielen und rückgängig machen.
+- [ ] Auf iOS Safari und Android Chrome im kurzen Querformat bei einem Boss und vor einer Schwarmwelle Joystick, Feuer, Boss-Leiste, Powerups und Beute-Kompass prüfen. Auch mit verschobenen Touch-Steuerungen testen.
+- [ ] Magazin leer feuern. Den hellen Verlauf über 1,8 Sekunden und das Anhalten bei Pause, Ausblenden und Drehung prüfen. Kill-Serie bis mindestens zehn spielen. HUD und Ton bei deaktivierten Partikeln, reduzierter Bewegung und gedämpften Effekten vergleichen.
+- [ ] In beiden Einstellungen für Zielhilfe laufen und feuern. Im Grafik-Reiter hohen Kontrast auf einer hellen sowie dunklen Karte mit Normal- und Superattacke vergleichen.
+- [ ] Im Nachtgarten Standard und den Wochenmutator starten. Einen gültigen und einen bewusst beschädigten Testgeist über die Dateiauswahl laden. Für die Ergebnisansicht einen Lauf freiwillig beenden und einen Boss besiegen.
+- [ ] Installierte PWA aktualisieren und anschließend im Flugmodus erneut öffnen. Den bisherigen Spielstand und die geladenen Assets prüfen.
