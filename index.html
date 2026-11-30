@@ -60,13 +60,12 @@
   <section id="resultScreen" class="screen overlay-screen hidden"><div class="modal result-modal"><span id="resultKicker" class="eyebrow">MISSION ABGESCHLOSSEN</span><h2 id="resultTitle">SIEG<span class="title-dot">.</span></h2><p id="resultText"></p><div class="result-stats"><div><span>ELIMINIERUNGEN</span><strong id="resultKills">0</strong></div><div><span>MÜNZEN</span><strong id="resultCoins">0</strong></div><div><span>XP</span><strong id="resultXp">0</strong></div></div><button id="resultPrimary" class="primary-button">NÄCHSTES LEVEL <span>↗</span></button><button id="resultShop" class="secondary-button">UPGRADES & SKINS <span>✦</span></button><button id="resultMenu" class="text-button">ZUM MENÜ</button></div></section>
   <section id="updatesScreen" class="screen updates-screen hidden" role="dialog" aria-modal="true" aria-labelledby="updatesTitle">
     <div class="updates-card">
-      <header class="updates-header"><div><span class="eyebrow">NEUES IM SPIEL · 29. NOVEMBER 2026</span><h2 id="updatesTitle">KAMPF-UPDATE</h2></div><button id="updatesClose" class="updates-close" type="button" aria-label="Update-Anzeige schließen">×</button></header>
+      <header class="updates-header"><div><span class="eyebrow">29.11.2026 · KAMPF-UPDATE</span><h2 id="updatesTitle">PATCH NOTES</h2></div><button id="updatesClose" class="updates-close" type="button" aria-label="Update-Anzeige schließen">×</button></header>
       <ul class="updates-list">
-        <li><strong>5 Salven pro Magazin</strong><p>Fünf Segmente über deiner Figur zeigen die übrigen Salven. Ist das Magazin leer, wird automatisch in 1,8 Sekunden nachgeladen. Schrot und mehrere Waffen verbrauchen pro Salve zusammen nur ein Segment.</p></li>
-        <li><strong>Ruhiger schießen</strong><p>Normale Schüsse haben jetzt längere Pausen. Dauerfeuer verkürzt diese vier Sekunden lang um höchstens 25 %. Magazin und Nachladezeit gelten weiterhin.</p></li>
-        <li><strong>Eigener Endlosmodus</strong><p>Im Nachtgarten erwarten dich endlose Wellen und ein Boss alle fünf Wellen. Seine Runden-Upgrades bleiben von deinen normalen Level-Upgrades getrennt.</p></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-magazine.svg" width="48" height="48" alt=""><div><strong>5er-Magazin</strong><ul class="update-points"><li>Munitionsbalken über der Figur</li><li>5 Salven · Nachladen: 1,8 s</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Feuer-Balance</strong><ul class="update-points"><li>Normale Schusspause: +50 %</li><li>Dauerfeuer: max. −25 % Pause · 4 s</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Nachtgarten</strong><ul class="update-points"><li>Endlose Wellen · Boss alle 5 Wellen</li><li>Eigene Runden-Upgrades</li></ul></div></li>
       </ul>
-      <p class="updates-footnote">Du kannst diese Übersicht jederzeit über „Updates“ im Hauptmenü öffnen.</p>
       <button id="updatesDismiss" class="updates-dismiss" type="button">SCHLIESSEN</button>
     </div>
   </section>

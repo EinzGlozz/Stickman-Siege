@@ -1,8 +1,7 @@
-## Nachtgarten und Kampf-Balance
+## Kompakte Patch Notes
 
-- Neuer Nachtgarten mit endlosen Wellen, eigenem Boss und rundeninternen Upgrades.
-- Fünf Salven pro Magazin. Automatisches Nachladen nach der letzten Salve.
-- Längere Schusspausen und begrenztes Dauerfeuer. Die Update-Übersicht lässt sich direkt schließen.
+- Kurze Stichpunkte und kleine Illustrationen für Magazin, Schussbalance und Nachtgarten.
+- Die kompakte Übersicht ist über Updates im Startmenü jederzeit erreichbar.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 
