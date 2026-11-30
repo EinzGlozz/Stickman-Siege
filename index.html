@@ -38,20 +38,62 @@
     <button id="fireBtn" class="fire-button" aria-label="Schießen"><span aria-hidden="true">◎</span></button>
   </div>
   <section id="menu" class="screen menu-screen">
-    <div class="screen-content">
-      <div class="menu-top"><div class="brand-mark"><span class="brand-cross">✛</span> ARCADE / MONSTER SIEGE</div><button id="studioBtn" class="updates-link studio-link" type="button">STUDIO</button><button id="raceBtn" class="updates-link race-link" type="button">BESTENLISTE</button><button id="updatesBtn" class="updates-link" type="button">UPDATES</button><div class="menu-coins"><span class="coin-icon">◆</span><span id="menuCoins">0</span></div></div>
-      <div class="hero"><div class="hero-kicker"><i></i> 6 KARTEN · 180 MISSIONEN</div><h1>STICKMAN<br><em>SIEGE</em><button id="adminTrigger" class="title-dot admin-trigger" type="button" aria-label="Roter Punkt: zweimal tippen für das Admin-Menü">.</button></h1><p>Besiege Monster, sammle XP und Münzen, rüste mehrere Waffen aus und erobere jede Karte.</p></div>
-      <div class="menu-actions">
-        <button id="playBtn" class="primary-button"><span>SPIEL STARTEN</span><span class="button-arrow">↗</span></button>
-        <button id="endlessBtn" class="secondary-button endless-button"><span>ENDLOS · NACHTGARTEN<small id="endlessBest" class="endless-best"></small></span><span>∞</span></button>
-        <button id="levelsBtn" class="secondary-button">KARTEN & LEVELS <span>▦</span></button>
-        <button id="shopBtn" class="secondary-button">UPGRADES & SKINS <span>✦</span></button>
-        <button id="settingsBtn" class="secondary-button">EINSTELLUNGEN <span>⚙</span></button>
-        <button id="tutorialBtn" class="secondary-button">TUTORIAL <span>?</span></button>
+    <div class="home-shell">
+      <header class="home-header">
+        <h1 class="home-title">STICKMAN <em>SIEGE</em><button id="adminTrigger" class="admin-trigger" type="button" aria-label="Roter Punkt: zweimal tippen für das Admin-Menü">.</button></h1>
+        <div class="home-tools">
+          <div class="menu-coins" aria-label="Münzen"><span class="coin-icon" aria-hidden="true">◆</span><span id="menuCoins">0</span></div>
+          <button id="updatesBtn" class="home-tool" type="button">Updates</button>
+          <button id="settingsBtn" class="home-tool" type="button" aria-label="Einstellungen">⚙</button>
+        </div>
+      </header>
+      <div class="home-body">
+        <section class="home-section" aria-labelledby="homePlayTitle">
+          <h2 id="homePlayTitle">Spielen</h2>
+          <button id="playBtn" class="home-mode home-campaign" type="button">
+            <span class="home-mode-title">Kampagne</span><small id="progressText">Grasland · Level 01 / 30</small>
+          </button>
+          <button id="endlessBtn" class="home-mode home-endless" type="button">
+            <span class="home-mode-title">Nachtgarten</span><small id="endlessBest">Rekord: 0 Wellen</small>
+          </button>
+        </section>
+        <section class="home-section home-career" aria-labelledby="homeCareerTitle">
+          <h2 id="homeCareerTitle">Dein Fortschritt</h2>
+          <div class="home-spotlights">
+            <button id="questBtn" class="home-spot home-quest" type="button"><span>Aufträge</span><small id="homeQuestHint">Wochenziele &amp; Meilensteine</small></button>
+            <button id="passBtn" class="home-spot home-pass" type="button"><span>Siege Pass</span><small id="homePassHint">0 Punkte</small></button>
+          </div>
+          <nav class="home-links" aria-label="Spielmenü">
+            <button id="levelsBtn" class="home-tool" type="button">Karten</button>
+            <button id="shopBtn" class="home-tool" type="button">Ausrüstung</button>
+            <button id="studioBtn" class="home-tool" type="button">Studio</button>
+            <button id="raceBtn" class="home-tool" type="button">Bestenliste</button>
+          </nav>
+        </section>
       </div>
-      <div class="menu-footer"><div><span class="eyebrow">FORTSCHRITT</span><strong id="progressText">GRASLAND · LEVEL 01 / 30</strong></div><div><span class="eyebrow">PROFIL</span><strong id="profileText">SPIELER</strong></div></div>
+      <footer class="home-footer">
+        <span id="profileText">SPIELER · LOKAL</span>
+        <button id="tutorialBtn" class="home-tool" type="button">Training</button>
+      </footer>
     </div>
     <div class="menu-figure" aria-hidden="true"><div class="figure-glow"></div><div class="figure-target target-one"></div><div class="figure-target target-two"></div><svg viewBox="0 0 280 390" fill="none"><path d="M42 326H268M65 304h190M98 279h148" stroke="#17415d" stroke-width="2"/><g class="menu-stickman"><circle cx="142" cy="68" r="27" stroke="#d8f4fc" stroke-width="8"/><path d="M142 97v126" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-back-arm" d="m142 138-54 40" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-front-arm" d="m142 138 67 17" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-back-leg" d="m142 223-56 91" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><path class="menu-front-leg" d="m142 223 54 96" stroke="#d8f4fc" stroke-width="9" stroke-linecap="round"/><g class="menu-weapon"><path d="m174 147 47-18 25 7-17 10-46 13" stroke="#52e7e5" stroke-width="7" stroke-linejoin="round"/><path d="M248 137h30" stroke="#f5ab62" stroke-width="5"/></g></g></svg></div>
+  </section>
+  <section id="careerScreen" class="screen panel-screen hidden" aria-labelledby="careerTitle">
+    <div class="career-panel">
+      <header class="career-header">
+        <button id="careerBack" type="button" class="race-button">Zum Menü</button>
+        <h2 id="careerTitle">Aufträge</h2>
+        <div class="coin-pill" aria-label="Münzen"><span aria-hidden="true" class="coin-icon">◆</span><span id="careerCoins">0</span></div>
+      </header>
+      <div class="career-tabs" role="group" aria-label="Fortschrittsbereich">
+        <button id="careerWeekly" type="button" class="race-button">Wochenaufträge</button>
+        <button id="careerMilestones" type="button" class="race-button">Meilensteine</button>
+        <button id="careerPass" type="button" class="race-button">Siege Pass</button>
+      </div>
+      <p id="careerHint" class="career-hint"></p>
+      <div id="careerCards" class="career-cards"></div>
+      <p id="careerStatus" role="status" aria-live="polite"></p>
+    </div>
   </section>
   <section id="levelsScreen" class="screen panel-screen hidden"><div class="panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><span class="eyebrow">MISSIONEN</span></div><h2>WÄHLE DEINE <em>KARTE.</em></h2><p class="panel-subtitle">30 Levels pro Karte. Besiege den Boss in Level 30, um die nächste Karte freizuschalten.</p><div id="mapGrid" class="map-grid"></div><h3 id="mapTitle" class="section-heading">GRASLAND</h3><div id="levelGrid" class="level-grid"></div></div></section>
   <section id="shopScreen" class="screen panel-screen hidden"><div class="panel"><div class="panel-header"><button class="back-button" data-back="menu">← ZURÜCK</button><nav id="shopPager" class="menu-pager hidden" aria-label="Shop-Seiten">
@@ -91,7 +133,12 @@
         <button id="updatesClose" class="updates-close" type="button" aria-label="Update-Anzeige schließen">×</button>
       </header>
       <!-- Keep the archive in release order, newest first. -->
-      <ul class="updates-list" data-patch="Nur Querformat" data-date="30.11.2026">
+      <ul class="updates-list" data-patch="Aufträge &amp; Siege Pass" data-date="30.11.2026">
+        <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Aufträge</strong><ul class="update-points"><li>Wochenziele und dauerhafte Meilensteine</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Siege Pass</strong><ul class="update-points"><li>Sechs kostenlose Belohnungsstufen</li></ul></div></li>
+        <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Aufgeräumter Start</strong><ul class="update-points"><li>Kampagne und Nachtgarten direkt erreichbar</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="Nur Querformat" data-date="30.11.2026">
         <li class="update-item"><img class="update-thumb" src="icon.svg" width="48" height="48" alt=""><div><strong>Spiel im Querformat</strong><ul class="update-points"><li>Spiel und Studio öffnen sich im Querformat</li><li>Beim Drehen ins Hochformat hält die Runde an</li></ul></div></li>
       </ul>
       <ul class="updates-list hidden" data-patch="Skin-Studio &amp; Touch" data-date="30.11.2026">

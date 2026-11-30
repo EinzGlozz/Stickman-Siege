@@ -1,7 +1,8 @@
-## Spiel im Querformat
+## Aufträge und Siege Pass
 
-- Spiel und Studio sind im Querformat verfügbar.
-- Im Hochformat erscheint ein Drehhinweis. Das laufende Spiel hält an.
+- Wochenaufträge und dauerhafte Meilensteine bringen Münzen und Passpunkte.
+- Kostenloser Siege Pass mit sechs Stufen, darunter Polarlicht und Nachleuchten.
+- Kampagne und Nachtgarten sind direkt vom aufgeräumten Startbildschirm erreichbar.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 

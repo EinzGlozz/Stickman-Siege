@@ -455,3 +455,90 @@
   .orientation-gate strong{font:900 clamp(25px,8vw,40px)/1.1 Impact,Haettenschweiler,system-ui,sans-serif}
   .orientation-gate p{font-size:1rem;color:#b9d5dc}
 }
+
+.home-shell{
+  position:relative;z-index:2;width:min(1080px,100%);height:100%;min-height:270px;margin:auto;
+  padding:max(13px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;
+}
+.home-header,.home-tools,.home-footer{display:flex;align-items:center;gap:8px}
+.home-header,.home-footer{justify-content:space-between}
+.home-header{border-bottom:1px solid #476171;padding-bottom:8px}
+.home-title{margin:0;font:900 clamp(30px,6vw,68px)/.95 Impact,Haettenschweiler,system-ui,sans-serif;letter-spacing:-.025em;white-space:nowrap}
+.home-title .admin-trigger{margin:0;padding:0 .05em;border:0;background:none;color:#ff8276;font:inherit;touch-action:manipulation}
+.home-tools .menu-coins{min-height:44px;padding:5px 10px;font-size:.875rem}
+.home-body{display:grid;grid-template-columns:minmax(170px,.82fr) minmax(0,1.18fr);align-items:center;gap:clamp(10px,3vw,34px)}
+.home-section{min-width:0;display:grid;gap:7px}
+.home-section h2{margin:0 0 4px;font:800 clamp(15px,2.5vw,22px)/1.12 system-ui,sans-serif;color:#cbe4eb}
+.home-mode,.home-spot,.home-tool{text-align:left;color:#eafcff;border:1px solid #567581;font:750 .875rem/1.16 system-ui,sans-serif}
+.home-mode,.home-spot{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:10px 13px;min-width:0}
+.home-mode{min-height:clamp(66px,13vh,128px)}
+.home-mode-title{font:900 clamp(20px,4vw,40px)/1 Impact,Haettenschweiler,system-ui,sans-serif}
+.home-mode small,.home-spot small{color:#c3e3e5;font:650 .8125rem/1.2 system-ui,sans-serif}
+.home-campaign{background:linear-gradient(110deg,#20555a,#15434e 67%,#337775);border-color:#7dd6cf}
+.home-endless{background:linear-gradient(110deg,#242952,#182e43 68%,#395274);border-color:#7e99b6}
+.home-mode::after,.home-spot::after{position:absolute;content:"";inset:0;pointer-events:none;background:repeating-linear-gradient(118deg,transparent 0 16px,#c1fcff13 17px 18px);mask-image:linear-gradient(90deg,transparent 42%,#000)}
+.home-spotlights{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.home-spot{min-height:clamp(74px,14vh,116px);gap:7px}
+.home-spot span{font:900 clamp(18px,3.2vw,30px)/1.05 Impact,Haettenschweiler,system-ui,sans-serif}
+.home-quest{background:linear-gradient(120deg,#1e3a53,#295675)}
+.home-pass{color:#fff2ce;background:linear-gradient(120deg,#423045,#624739);border-color:#b48963}
+.home-pass small{color:#ebd4ad}
+.home-links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.home-tool{display:grid;place-items:center;min-width:0;min-height:44px;padding:3px 8px;text-align:center;background:#122c3d;color:#d4ebf0}
+.home-mode:hover,.home-spot:hover,.home-tool:hover{filter:brightness(1.15)}
+.home-mode:active,.home-spot:active,.home-tool:active{filter:brightness(1.28)}
+.home-tools #settingsBtn{min-width:44px;font-size:20px}
+.home-footer{border-top:1px solid #3b5967;padding-top:6px;font:750 .75rem/1 system-ui,sans-serif;color:#9fc1cb;letter-spacing:.04em}
+.menu-screen .menu-figure{right:24%;opacity:.2}
+.career-panel{
+  position:relative;z-index:1;width:min(920px,100%);margin:auto;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+.career-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.career-header h2{font-size:clamp(24px,5vw,48px);line-height:1.05;color:#e7fbf8;text-align:center}
+.career-header .coin-pill{padding:5px 8px}
+.career-tabs{display:flex;gap:5px;margin-top:8px}
+.career-tabs button{flex:1;text-align:center}
+.career-tabs button[aria-pressed=true]{border-color:#7addd1;background:#24545d}
+.career-hint,#careerStatus{color:#b3cdd7;font:.875rem/1.2 system-ui,sans-serif;margin:8px 0}
+#careerStatus{color:#9ef3da}
+#careerStatus:empty{display:none}
+.career-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.career-card{display:grid;grid-template-rows:auto 1fr auto auto auto;gap:5px;min-width:0;border:1px solid #486d80;background:linear-gradient(125deg,#152f43,#112537);padding:10px}
+.career-card h3{margin:0;font:850 clamp(14px,2.2vw,20px)/1.1 system-ui,sans-serif;color:#eef8ff}
+.career-card p{margin:0;color:#bcd4dd;font:.8125rem/1.25 system-ui,sans-serif}
+.career-card strong{color:#ffdb9d;font:.8125rem/1.2 system-ui,sans-serif}
+.career-card progress{width:100%;height:6px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:#2e4655;color:#67dacd}
+.career-card progress::-webkit-progress-bar{background:#2e4655}
+.career-card progress::-webkit-progress-value{background:#67dacd}
+.career-card progress::-moz-progress-bar{background:#67dacd}
+.career-claim{min-width:0;text-align:center}
+.career-claim:not(:disabled){background:#6bc8bf;color:#082a32;border-color:#95e6d8}
+.career-claim:disabled{opacity:.72}
+@media(max-height:480px) and (orientation:landscape){
+  .home-shell{gap:6px;padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  .home-header{padding-bottom:5px}
+  .home-body{gap:10px}
+  .home-section h2{font-size:14px;margin:0}
+  .home-mode,.home-spot{padding:7px 10px;gap:4px}
+  .home-mode{min-height:58px}
+  .home-spot{min-height:68px}
+  .home-tool{font-size:clamp(10px,2vw,13px);padding:3px 4px}
+  .home-footer{padding-top:3px}
+  .career-panel{padding-top:max(6px,env(safe-area-inset-top))}
+  .career-tabs{margin-top:4px}
+  .career-tabs .race-button,.career-header .race-button{min-height:42px}
+  .career-hint,#careerStatus{margin:4px 0;font-size:12px}
+  .career-card{gap:4px;padding:6px}
+  .career-card h3,.career-card p,.career-card strong{font-size:12px}
+  .career-card .race-button{min-height:40px;padding:4px 6px}
+  .career-pass-cards .career-card{grid-template:auto auto auto / auto minmax(0,1fr);align-items:center}
+  .career-pass-cards strong{text-align:right}
+  .career-pass-cards progress,.career-pass-cards .career-claim{grid-column:1/-1}
+}
+@media(max-width:620px){
+  .home-title{font-size:clamp(25px,5.9vw,40px)}
+  .home-mode small,.home-spot small{font-size:11px}
+  .home-links{gap:3px}
+}

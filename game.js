@@ -3,7 +3,7 @@
   const C=window.SiegeCore, $=id=>document.getElementById(id);
   if(!C) throw new Error('SiegeCore fehlt');
   const canvas=$('game'),ctx=canvas.getContext('2d');
-  const screens=['menu','levelsScreen','shopScreen','settingsScreen','adminScreen','tutorialScreen','pauseScreen','resultScreen','updatesScreen','raceScreen','studioScreen'];
+  const screens=['menu','levelsScreen','shopScreen','settingsScreen','adminScreen','tutorialScreen','pauseScreen','resultScreen','updatesScreen','raceScreen','studioScreen','careerScreen'];
   let regular;
   try{regular=C.sanitizeSave(JSON.parse(localStorage.getItem('stickman-siege-v3')||localStorage.getItem('stickman-siege-v1')||'{}'));}
   catch{regular=C.defaultSave();}
@@ -29,12 +29,22 @@
   function recordEndless(){if(!endlessRun)return;const candidate={wave:state.completedWaves,seconds:Math.floor(state.time),kills:state.kills};if(candidate.wave>endlessRecord.wave||candidate.wave===endlessRecord.wave&&(candidate.seconds>endlessRecord.seconds||candidate.seconds===endlessRecord.seconds&&candidate.kills>endlessRecord.kills))endlessRecord=candidate;try{localStorage.setItem('stickman-siege-endless-v1',JSON.stringify(endlessRecord));}catch{toast('ENDLOSREKORD NICHT GESPEICHERT',3);}}
   function leaveEndless(){if(!endlessRun)return;recordEndless();endlessRun=null;raceRun=null;adminMode=endlessPreviousAdmin;save=adminMode?admin:regular;state.endlessBreak=false;state.toastTimer=0;$('toast').classList.add('hidden');}
   let storageAvailable=true,storageWarningShown=false;
+  let careerDirty=false,careerSaveAt=0;
   function updateStorageStatus(){
     $('profileText').textContent=adminMode?'ADMIN ∞':storageAvailable?'SPIELER · LOKAL':'SPIELER · UNGESICHERT';
     $('storageStatus').textContent=storageAvailable?'Automatisches Speichern in diesem Browser ist bereit. Münzen, XP, Ausrüstung, Fortschritt und Einstellungen bleiben hier auf deinem Gerät.':'Speichern ist blockiert oder der Browserspeicher ist voll. Sichere deinen Stand als Datei, bevor du das Spiel schließt.';
   }
   // Auch im Admin-Modus gehören gemeinsame Einstellungen zum normalen Profil; Admin-Ressourcen werden nie serialisiert.
-  function persist(sharedSettings=false){if((adminMode||endlessRun)&&!sharedSettings)return;try{localStorage.setItem('stickman-siege-v3',JSON.stringify(regular));storageAvailable=true;storageWarningShown=false;updateStorageStatus();}catch{storageAvailable=false;updateStorageStatus();if(!storageWarningShown){storageWarningShown=true;toast('SPIELSTAND NICHT GESPEICHERT · SICHERUNG IN EINSTELLUNGEN',5);}}}
+  function persist(sharedSettings=false){if((adminMode||endlessRun)&&!sharedSettings)return;try{localStorage.setItem('stickman-siege-v3',JSON.stringify(regular));careerDirty=false;storageAvailable=true;storageWarningShown=false;updateStorageStatus();}catch{storageAvailable=false;updateStorageStatus();if(!storageWarningShown){storageWarningShown=true;toast('SPIELSTAND NICHT GESPEICHERT · SICHERUNG IN EINSTELLUNGEN',5);}}}
+  function recordCareer(stat){
+    if(adminMode||endlessRun||state.mode!=='playing')return;
+    const week=C.raceWeek();
+    if(regular.career.week!==week)regular.career=C.sanitizeCareer(regular.career,week);
+    regular.career.totals[stat]=Math.min(1e9,regular.career.totals[stat]+1);
+    regular.career.weekly[stat]=Math.min(1e9,regular.career.weekly[stat]+1);
+    careerDirty=true;
+  }
+  function flushCareer(){if(careerDirty)persist();}
   function changeProfile(){leaveEndless();adminMode=!adminMode;save=adminMode?admin:regular;try{localStorage.setItem('stickman-siege-profile',adminMode?'admin':'player');}catch{}renderAdminPanel();renderMenu();toast(adminMode?'ADMIN-PROFIL AKTIV':'SPIELER-PROFIL AKTIV');}
   function persistAdminOptions(){try{localStorage.setItem('stickman-siege-admin-options',JSON.stringify(adminOptions));}catch{}}
   const state={mode:'menu',screen:'menu',level:1,info:C.levelInfo(1),wave:1,spawned:0,toSpawn:0,spawnTimer:0,waveWait:0,eliteSlot:-1,eliteSpawned:false,lootCompass:null,kills:0,earnedCoins:0,earnedXp:0,time:0,last:0,accumulator:0,shake:0,flash:0,toastTimer:0,hpDisplay:100,hpTrail:100,hudTimer:0,musicTimer:0,musicNote:0,shopTab:'upgrades',settingsTab:'sound',selectedMap:0,panelReturn:'menu',tutorialStep:0,tutorialStartsGame:false,tutorial:null};
@@ -199,7 +209,7 @@
   }
   function hitBurst(x,y,color,count,power){
     const effect=C.LOOK_ITEMS.effect.find(item=>item.id===save.looks.effect);
-    burst(x,y,effect.color||color,count,power,effect.id);
+    burst(x,y,effect.color||color,count,power,effect.shape||effect.id);
   }
   function flashEffect(kind,x,y,color,life=.35,extra={}){effects.push({kind,x,y,color,life,max:life,...extra});}
   function toast(message,duration=1.7){$('toast').textContent=message;$('toast').classList.remove('hidden');state.toastTimer=duration;}
@@ -230,7 +240,15 @@
     renderCombo();
   }
   function showScreen(id){if(id&&id!=='tutorialScreen')resetControls();state.screen=id;for(const s of screens)$(s).classList.toggle('hidden',s!==id);if(id)$(id).scrollTop=0;const active=state.mode==='playing'||state.mode==='tutorial';$('hud').classList.toggle('hidden',!active&&state.mode!=='paused'||!!id&&id!=='pauseScreen'&&id!=='tutorialScreen');$('mobileControls').classList.toggle('hidden',!active||!!id&&id!=='tutorialScreen');renderCombo();}
-  function renderMenu(){const info=C.levelInfo(Math.min(save.unlocked,C.MAX_LEVEL));$('menuCoins').textContent=adminMode?'∞':save.coins;$('shopCoins').textContent=adminMode?'∞':save.coins;$('progressText').textContent=`${info.map.name} · LEVEL ${String(info.local).padStart(2,'0')} / 30`;updateStorageStatus();$('playBtn').firstElementChild.textContent=save.unlocked>1?`LEVEL ${info.local} STARTEN`:'SPIEL STARTEN';$('endlessBest').textContent=`Rekord: ${endlessRecord.wave} Wellen`;}
+  function renderMenu(){
+    const info=C.levelInfo(Math.min(save.unlocked,C.MAX_LEVEL));
+    $('menuCoins').textContent=adminMode?'∞':save.coins;
+    $('shopCoins').textContent=adminMode?'∞':save.coins;
+    $('progressText').textContent=`${info.map.name} · Level ${String(info.local).padStart(2,'0')} / 30`;
+    $('endlessBest').textContent=`Rekord: ${endlessRecord.wave} Wellen`;
+    updateStorageStatus();
+    renderCareerSummary();
+  }
   function updateHud(){
     if(!player)return;
     state.lootCompass=lootCompassTarget();
@@ -435,6 +453,7 @@
   }
   function startLevel(level){
     leaveEndless();
+    flushCareer();careerSaveAt=0;
     state.level=C.levelInfo(level).global;state.info=C.levelInfo(level);state.wave=1;state.kills=0;state.earnedCoins=0;state.earnedXp=0;state.time=0;state.shake=0;state.flash=0;state.musicTimer=0;state.musicNote=0;
     enemies=[];bullets=[];enemyBullets=[];particles=[];pickups=[];effects=[];generateArena();
     const maxHp=100+save.upgrades.health*24;
@@ -564,7 +583,7 @@
       if(e.type==='boss')state.tutorial.bossDown=true;
       burst(e.x,e.y,enemyDefs[e.type].color,e.type==='boss'?30:14,150);state.shake=e.type==='boss'?8:2;return;
     }
-    if(state.mode==='playing'&&!adminMode)registerComboKill();
+    if(state.mode==='playing'&&!adminMode){registerComboKill();recordCareer('kills');}
     const fortune=1+save.upgrades.fortune*.14;
     pickups.push({kind:'coin',x:e.x-11,y:e.y,r:9,value:Math.round(e.coin*fortune),life:15,t:0});
     pickups.push({kind:'xp',x:e.x+11,y:e.y,r:9,value:e.xp,life:15,t:0});
@@ -587,8 +606,10 @@
     if(endlessRun){if(!won)finishEndless();return;}
     $('resultShop').classList.remove('hidden');
     if(won)for(const p of [...pickups])if(p.kind==='coin'||p.kind==='xp')collectPickup(p);
+    if(won)recordCareer('wins');
     state.mode='result';input.fire=false;
     if(won&&!adminMode){save.unlocked=Math.max(save.unlocked,Math.min(C.MAX_LEVEL,state.level+1));save.best=Math.max(save.best,state.level);persist();}
+    flushCareer();
     $('resultKicker').textContent=won?'MISSION ABGESCHLOSSEN':'MISSION GESCHEITERT';$('resultTitle').innerHTML=won?'SIEG<span class="title-dot">.</span>':'NIEDERLAGE<span class="title-dot">.</span>';
     $('resultText').textContent=won?(state.info.boss&&state.level<C.MAX_LEVEL?'Boss besiegt! Die nächste Karte ist frei.':state.level===C.MAX_LEVEL?'Alle Karten erobert!':'Gut gekämpft. Die nächste Mission wartet.'): 'Sammle XP, rüste dich auf und versuche es erneut.';
     $('resultKills').textContent=state.kills;$('resultCoins').textContent=state.earnedCoins;$('resultXp').textContent=state.earnedXp;
@@ -642,6 +663,7 @@
     if(state.toastTimer>0){state.toastTimer-=dt;if(state.toastTimer<=0)$('toast').classList.add('hidden');}
     if(!gameplayActive())return;
     state.time+=dt;updateMusic(dt);state.shake=Math.max(0,state.shake-dt*30);state.flash=Math.max(0,state.flash-dt);
+    if(careerDirty&&state.time>=careerSaveAt){careerSaveAt=state.time+2;flushCareer();}
     if(combo.count&&state.time>=combo.until)resetCombo();
     else if(comboBannerUntil&&state.time>=comboBannerUntil){comboBannerUntil=0;renderCombo();}
     player.invuln=Math.max(0,player.invuln-dt);player.slowTimer=Math.max(0,player.slowTimer-dt);player.attackAnim=Math.max(0,player.attackAnim-dt);player.specialAnim=Math.max(0,player.specialAnim-dt);player.specialCooldown=Math.max(0,player.specialCooldown-dt);
@@ -939,6 +961,90 @@
     $(`${id}Next`).disabled=page===count-1;
     $(`${id}Page`).textContent=`${page+1} / ${count}`;
   }
+  let careerTab='weekly';
+  const careerTabs={weekly:'careerWeekly',milestones:'careerMilestones',pass:'careerPass'};
+  function questWaves(group,career){
+    if(group==='milestones')return endlessRecord.wave;
+    return raceBoard.week===career.week?(raceBoard.own?.wave??0):0;
+  }
+  function renderCareerSummary(){
+    const career=C.sanitizeCareer(regular.career);
+    let ready=0;
+    for(const [group,quests] of Object.entries(C.QUESTS)){
+      const claimed=C.questClaims(career,group),waves=questWaves(group,career);
+      ready+=quests.filter(q=>!claimed.includes(q.id)&&C.questProgress(career,group,q,waves)>=q.target).length;
+    }
+    $('homeQuestHint').textContent=ready?`${ready} ${ready===1?'Belohnung':'Belohnungen'} bereit`:'Wochenziele & Meilensteine';
+    const unclaimed=C.SIEGE_PASS.find(tier=>!career.claimedPass.includes(tier.id));
+    $('homePassHint').textContent=unclaimed?(career.points>=unclaimed.points?'Belohnung bereit':`${career.points} / ${unclaimed.points} Punkte`):'Alle Stufen geschafft';
+  }
+  function addCareerCard(title,detail,reward,count,target,claimed,claim){
+    const card=document.createElement('article');card.className='career-card';
+    const name=document.createElement('h3');name.textContent=title;
+    const description=document.createElement('p');description.textContent=detail;description.classList.toggle('hidden',!detail);
+    const rewardLine=document.createElement('strong');rewardLine.textContent=reward;
+    const progress=document.createElement('progress');
+    progress.max=target;progress.value=Math.min(count,target);progress.setAttribute('aria-label',`Fortschritt: ${title}`);
+    const action=document.createElement('button');action.type='button';action.className='race-button career-claim';
+    action.disabled=claimed||count<target;
+    action.textContent=claimed?'Abgeholt':count>=target?'Abholen':`${count} / ${target}`;
+    action.setAttribute('aria-label',`${action.textContent}: ${title}`);
+    action.onclick=claim;
+    card.append(name);card.append(description);card.append(rewardLine);card.append(progress);card.append(action);
+    $('careerCards').append(card);
+  }
+  function renderCareer(){
+    const isPass=careerTab==='pass',career=C.sanitizeCareer(regular.career);
+    $('careerTitle').textContent=isPass?'Siege Pass':'Aufträge';
+    $('careerCoins').textContent=regular.coins;
+    for(const [tab,id] of Object.entries(careerTabs))$(id).setAttribute('aria-pressed',String(tab===careerTab));
+    const cards=$('careerCards');cards.innerHTML='';
+    cards.classList.toggle('career-pass-cards',isPass);
+    if(isPass){
+      const pending=C.SIEGE_PASS.filter(tier=>!career.claimedPass.includes(tier.id));
+      const ready=pending.filter(tier=>career.points>=tier.points).length;
+      let passStatus='Alle 6 Stufen geschafft';
+      if(ready)passStatus=`${ready} ${ready===1?'Belohnung':'Belohnungen'} bereit`;
+      else if(pending.length)passStatus=`Nächste Stufe bei ${pending[0].points} Punkten`;
+      $('careerHint').textContent=`Kostenlos · ${career.points} ${career.points===1?'Passpunkt':'Passpunkte'} · ${passStatus}`;
+      C.SIEGE_PASS.forEach((tier,index)=>{
+        const cosmetic=tier.look&&C.LOOK_ITEMS[tier.type].find(item=>item.id===tier.look);
+        const reward=cosmetic?cosmetic.name:`${tier.coins} Münzen`;
+        addCareerCard(`Stufe ${index+1}`,'',reward,career.points,tier.points,career.claimedPass.includes(tier.id),
+          ()=>collectCareerReward(C.claimPass(regular,tier.id),reward));
+      });
+    }else{
+      const group=careerTab,waves=questWaves(group,career);
+      $('careerHint').textContent=group==='weekly'
+        ? `Woche ab ${career.week.split('-').reverse().join('.')} · Wochenziele starten montags neu`
+        : 'Dauerhafte Ziele für die Kampagne und den Nachtgarten';
+      for(const quest of C.QUESTS[group]){
+        const reward=`${quest.coins} Münzen · 1 Passpunkt`;
+        addCareerCard(quest.title,quest.detail,reward,C.questProgress(career,group,quest,waves),quest.target,
+          C.questClaims(career,group).includes(quest.id),()=>{
+            refreshRaceBoard();
+            const current=C.sanitizeCareer(regular.career);
+            collectCareerReward(C.claimQuest(regular,group,quest.id,questWaves(group,current)),reward);
+          });
+      }
+    }
+  }
+  function collectCareerReward(next,reward){
+    if(!next){renderCareer();$('careerStatus').textContent='Noch keine Belohnung verfügbar.';return;}
+    if(!commitProfile(next,'careerStatus'))return;
+    renderCareer();$('careerStatus').textContent=`Abgeholt · ${reward}`;
+    activateAudio();sfx('power');
+  }
+  function openCareer(tab){
+    if(state.mode!=='menu'||portrait)return;
+    refreshRaceBoard();
+    careerTab=tab;$('careerStatus').textContent='';
+    renderCareer();showScreen('careerScreen');
+  }
+  $('questBtn').onclick=()=>openCareer('weekly');
+  $('passBtn').onclick=()=>openCareer('pass');
+  $('careerBack').onclick=openMenu;
+  for(const [tab,id] of Object.entries(careerTabs))$(id).onclick=()=>openCareer(tab);
   function renderShop(){
     if(endlessRun&&player)updateHud();
     $('shopTitle').innerHTML=endlessRun?'RUNDEN<em>-UPGRADES.</em>':'RÜSTE DICH <em>AUF.</em>';$('shopHint').textContent=endlessRun?'Nur für diesen Endloslauf. Eigene Münzen und XP; keine Wirkung auf normale Levels.':'Monster lassen XP und Münzen fallen. XP-Stufen geben Upgrade-Punkte.';
@@ -965,12 +1071,12 @@
   const studioSelect={pattern:'studioPattern',background:'studioBackground',effect:'studioEffect'};
   const studioAction={pattern:'studioBuyPattern',background:'studioUseBackground',effect:'studioUseEffect'};
   function studioStatus(message){$('studioStatus').textContent=message;}
-  function commitStudio(next){
+  function commitProfile(next,statusId){
     try{localStorage.setItem('stickman-siege-v3',JSON.stringify(next));}
-    catch{studioStatus('Speichern ist in diesem Browser gerade nicht möglich.');return false;}
+    catch{$(statusId).textContent='Speichern ist in diesem Browser gerade nicht möglich.';return false;}
     regular=next;
     if(!adminMode&&!endlessRun)save=regular;
-    storageAvailable=true;storageWarningShown=false;
+    storageAvailable=true;storageWarningShown=false;careerDirty=false;
     renderMenu();
     return true;
   }
@@ -987,7 +1093,7 @@
       for(let i=0;i<9;i++){
         const angle=i*Math.PI*2/9;
         const vx=Math.cos(angle)*95,vy=Math.sin(angle)*95;
-        paintParticle(target,{x:preview.width*.76+vx*.25,y:preview.height*.45+vy*.25,r:3+i%2,vx,vy,color:effect.color||'#a8ffe8',shape:effect.id});
+        paintParticle(target,{x:preview.width*.76+vx*.25,y:preview.height*.45+vy*.25,r:3+i%2,vx,vy,color:effect.color||'#a8ffe8',shape:effect.shape||effect.id});
       }
     }
   }
@@ -1010,13 +1116,13 @@
       for(const option of select.options){
         const item=C.LOOK_ITEMS[type].find(entry=>entry.id===option.value);
         const owned=looks.owned[type].includes(item.id);
-        option.textContent=owned||item.id===id?item.name:`${item.name} · ${item.price} Münzen`;
+        option.textContent=owned||item.id===id?item.name:`${item.name} · ${item.pass?'Siege Pass':item.price+' Münzen'}`;
       }
       select.value=id;
-      const owned=looks.owned[type].includes(id),price=C.LOOK_ITEMS[type].find(item=>item.id===id).price;
+      const owned=looks.owned[type].includes(id),item=C.LOOK_ITEMS[type].find(item=>item.id===id);
       action.classList.toggle('hidden',type==='pattern'&&owned);
-      action.disabled=owned?looks[type]===id:regular.coins<price;
-      action.textContent=owned?(looks[type]===id?'Aktiv':'Aktivieren'):`Kaufen · ${price} Münzen`;
+      action.disabled=owned?looks[type]===id:item.pass||regular.coins<item.price;
+      action.textContent=owned?(looks[type]===id?'Aktiv':'Aktivieren'):item.pass?'Im Siege Pass':`Kaufen · ${item.price} Münzen`;
     }
     $('studioSave').disabled=!looks.owned.pattern.includes(studioDraft.pattern);
     drawStudio();
@@ -1047,14 +1153,14 @@
     const next=owned?{...regular,looks:C.sanitizeLooks(regular.looks)}:C.unlockLook(regular,type,id);
     if(!next){studioStatus('Dafür fehlen Münzen.');return;}
     if(type!=='pattern')next.looks[type]=id;
-    if(commitStudio(next)){studioStatus(owned?'Aktiviert.':'Freigeschaltet.');renderStudio();}
+    if(commitProfile(next,'studioStatus')){studioStatus(owned?'Aktiviert.':'Freigeschaltet.');renderStudio();}
   }
   function saveStudioSkin(){
     const looks=C.sanitizeLooks(regular.looks);
     if(!looks.owned.pattern.includes(studioDraft.pattern))return;
     looks.slots[studioSlot]=C.sanitizeSkin(studioDraft);
     looks.activeSlot=studioSlot;
-    if(commitStudio({...regular,looks})){
+    if(commitProfile({...regular,looks},'studioStatus')){
       loadStudioSlots();renderStudio();studioStatus(`Platz ${studioSlot+1} gespeichert und angelegt.`);
     }
   }
@@ -1069,7 +1175,7 @@
   };
   $('studioBuySlot').onclick=()=>{
     const next=C.unlockLook(regular,'slot',regular.looks.slotCount);
-    if(next&&commitStudio(next)){
+    if(next&&commitProfile(next,'studioStatus')){
       studioSlot=next.looks.slotCount-1;
       studioDraft=C.freshSkin();
       loadStudioSlots();renderStudio();studioStatus(`Platz ${studioSlot+1} freigeschaltet.`);
@@ -1283,6 +1389,7 @@
   }
   function pause(){
     if(state.mode!=='playing')return;
+    flushCareer();
     state.mode='paused';input.fire=false;
     const between=!!endlessRun&&state.endlessBreak;
     const delta=between?raceRun.delta:null;
@@ -1336,7 +1443,7 @@
   $('pauseBtn').onclick=pause;$('resumeBtn').onclick=resume;$('restartBtn').onclick=()=>endlessRun?startEndless(raceRun?.ghost):startLevel(state.level);$('settingsFromPause').onclick=()=>openSettings(true);$('shopFromPause').onclick=()=>openShop(true);$('menuFromPause').onclick=openMenu;
   $('resultShop').onclick=()=>openShop(false);$('resultMenu').onclick=openMenu;
   function keyOf(e){return e.key.toLowerCase();}
-  addEventListener('keydown',e=>{if(portrait)return;const k=keyOf(e);if(state.screen==='updatesScreen'){if(k==='escape'){e.preventDefault();closeUpdates();}return;}if(state.screen==='raceScreen'||state.screen==='studioScreen'){if(k==='escape'){e.preventDefault();openMenu();}return;}if(k===' '&&state.mode==='paused'&&e.target?.tagName==='BUTTON'&&!armedBinding)return;if(armedBinding){e.preventDefault();if(Object.entries(save.settings.keys).some(([action,key])=>action!==armedBinding&&key===k)){toast('TASTE BEREITS VERGEBEN');return;}save.settings.keys[armedBinding]=k;regular.settings.keys[armedBinding]=k;armedBinding=null;persist(true);renderSettings();return;}
+  addEventListener('keydown',e=>{if(portrait)return;const k=keyOf(e);if(state.screen==='updatesScreen'){if(k==='escape'){e.preventDefault();closeUpdates();}return;}if(['raceScreen','studioScreen','careerScreen'].includes(state.screen)){if(k==='escape'){e.preventDefault();openMenu();}return;}if(k===' '&&state.mode==='paused'&&e.target?.tagName==='BUTTON'&&!armedBinding)return;if(armedBinding){e.preventDefault();if(Object.entries(save.settings.keys).some(([action,key])=>action!==armedBinding&&key===k)){toast('TASTE BEREITS VERGEBEN');return;}save.settings.keys[armedBinding]=k;regular.settings.keys[armedBinding]=k;armedBinding=null;persist(true);renderSettings();return;}
     if(!gameplayActive()&&k!=='escape'&&e.target?.matches?.('input,select,textarea'))return;
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)||Object.values(save.settings.keys).includes(k))e.preventDefault();
     if(k===save.settings.keys.pause||k==='escape'){if(state.screen==='settingsScreen'){backFromPanel();return;}if(state.mode==='playing')pause();else if(state.mode==='paused'&&state.screen==='pauseScreen')resume();}
@@ -1405,7 +1512,7 @@
     }
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden){resetControls();if(state.mode==='playing')pause();}});
-  addEventListener('pagehide',resetControls);
+  addEventListener('pagehide',()=>{flushCareer();resetControls();});
   if(location.hostname==='localhost'||location.hostname==='127.0.0.1')window.__SIEGE_QA__={
     snapshot:()=>({screen:state.screen,playerBulletCount:bullets.length,endless:!!endlessRun,completedWaves:state.completedWaves||0,record:{...endlessRecord},upgrades:{...save.upgrades},weapons:[...save.weapons],skillPoints:save.skillPoints,mode:state.mode,level:state.level,map:state.info.map.id,wave:state.wave,eliteSlot:state.eliteSlot,eliteSpawned:state.eliteSpawned,lootCompass:state.lootCompass?{...state.lootCompass}:null,adminMode,adminOptions:{...adminOptions},tutorialStep:state.tutorialStep,tutorial:state.tutorial?{...state.tutorial}:null,
       player:player?{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,ammo:player.ammo,reloadTimer:player.reloadTimer,cooldowns:{...player.cooldowns},buffs:{...player.buffs}}:null,
@@ -1422,7 +1529,7 @@
     setPlayer:(x,y)=>{if(player){player.x=x;player.y=y;cameraToPlayer(1);updateHud();}},step:update
   };
   try{const probe='stickman-siege-storage-check';localStorage.setItem(probe,'1');storageAvailable=localStorage.getItem(probe)==='1';localStorage.removeItem(probe);}catch{storageAvailable=false;}
-  applySettings();renderMenu();showScreen('menu');
+  refreshRaceBoard();applySettings();renderMenu();showScreen('menu');
   try{if(localStorage.getItem('stickman-siege-updates-seen')!==C.UPDATE_ID)openUpdates();}catch{openUpdates();}
   if(!storageAvailable){storageWarningShown=true;toast('LOKALES SPEICHERN NICHT MÖGLICH · EINSTELLUNGEN ÖFFNEN',5);}
   if((location.hostname==='localhost'||location.hostname==='127.0.0.1')&&new URLSearchParams(location.search).has('qaBoss')){

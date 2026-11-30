@@ -18,7 +18,7 @@
   const MAX_LEVEL = MAPS.length * LEVELS_PER_MAP;
   const TUTORIAL_REWARD = 300;
   const COMBAT={magazineSize:5,reloadSeconds:1.8,normalIntervalScale:1.5,minNormalInterval:.24,rapidIntervalMultiplier:.75,minRapidInterval:.20,rapidDuration:4};
-  const UPDATE_ID='2026-11-30-landscape';
+  const UPDATE_ID='2026-11-30-siege-pass';
   function freshMagazine(){return{ammo:COMBAT.magazineSize,reloadTimer:0};}
   const ENDLESS_MAP={id:'garden',name:'NACHTGARTEN',subtitle:'Glasruinen unter ewiger Nacht',ground:'#102d2b',tile:'#1c423b',line:'#397d7945',accent:'#d6b879',cover:'#31594b',edge:'#91bbaa',boss:'GLASWURZEL'};
   const ENDLESS={bossEvery:5,maxActiveEnemies:18,startCoins:0,startHp:100,enemyUnlocks:{zombie:1,skeleton:2,ghoul:3,wraith:6,golem:8,demon:11},
@@ -172,13 +172,15 @@
       {id:'map',name:'Kartenfarben',price:0},
       {id:'midnight',name:'Mitternacht',price:180,color:'#142a44',accent:'#3b6682'},
       {id:'ember',name:'Abendglut',price:260,color:'#3e252e',accent:'#734355'},
-      {id:'lagoon',name:'Gletscherbucht',price:340,color:'#103b42',accent:'#327e81'}
+      {id:'lagoon',name:'Gletscherbucht',price:340,color:'#103b42',accent:'#327e81'},
+      {id:'aurora',name:'Polarlicht',pass:true,color:'#192d40',accent:'#458479'}
     ],
     effect:[
       {id:'classic',name:'Original',price:0},
       {id:'pixels',name:'Pixel',price:120,color:'#86ebff'},
       {id:'sparks',name:'Funken',price:180,color:'#ffd08b'},
-      {id:'ripples',name:'Wellen',price:240,color:'#dab4ff'}
+      {id:'ripples',name:'Wellen',price:240,color:'#dab4ff'},
+      {id:'afterglow',name:'Nachleuchten',pass:true,color:'#a8ffbd',shape:'ripples'}
     ]
   };
   const SLOT_PRICES=[0,0,0,250,450];
@@ -196,7 +198,7 @@
     const owned={};
     for(const [type,items] of Object.entries(LOOK_ITEMS)){
       const previous=raw?.owned?.[type];
-      owned[type]=items.filter(item=>!item.price||Array.isArray(previous)&&previous.includes(item.id)).map(item=>item.id);
+      owned[type]=items.filter(item=>!item.price&&!item.pass||Array.isArray(previous)&&previous.includes(item.id)).map(item=>item.id);
     }
     const slotCount=Number.isInteger(raw?.slotCount)?clamp(raw.slotCount,3,SLOT_PRICES.length):3;
     const slots=Array.from({length:slotCount},(_,index)=>{
@@ -235,11 +237,67 @@
     const offset=Math.min(distance,radius);
     return {x:dx/distance*power,y:dy/distance*power,offsetX:dx/distance*offset,offsetY:dy/distance*offset};
   }
+  const QUESTS={
+    weekly:[
+      {id:'patrol',title:'Monsterpatrouille',detail:'Besiege 40 Monster in der Kampagne.',stat:'kills',target:40,coins:80},
+      {id:'defense',title:'Schicht im Einsatz',detail:'Schließe 3 Kampagnenlevel ab.',stat:'wins',target:3,coins:100},
+      {id:'nightwatch',title:'Nachtwache',detail:'Schaffe Welle 2 im Nachtgarten.',stat:'night',target:2,coins:120}
+    ],
+    milestones:[
+      {id:'hunter',title:'Monsterjäger',detail:'Besiege 25 Monster in der Kampagne.',stat:'kills',target:25,coins:60},
+      {id:'frontline',title:'Erstürme die Front',detail:'Schließe 5 Kampagnenlevel ab.',stat:'wins',target:5,coins:120},
+      {id:'gardener',title:'Wächter des Nachtgartens',detail:'Schaffe Welle 3 im Nachtgarten.',stat:'night',target:3,coins:160}
+    ]
+  };
+  const SIEGE_PASS=[
+    {id:'recruit',points:1,coins:75},
+    {id:'scout',points:2,coins:120},
+    {id:'vanguard',points:3,type:'effect',look:'afterglow'},
+    {id:'ranger',points:5,coins:200},
+    {id:'warden',points:7,type:'background',look:'aurora'},
+    {id:'champion',points:9,coins:300}
+  ];
+  function sanitizeCareer(raw,week=raceWeek()){
+    const sameWeek=raw?.week===week;
+    const totals=source=>({kills:finiteInt(source?.kills,0,0,1e9),wins:finiteInt(source?.wins,0,0,1e9)});
+    const onlyKnown=(source,defs)=>defs.filter(item=>Array.isArray(source)&&source.includes(item.id)).map(item=>item.id);
+    return {
+      week,totals:totals(raw?.totals),weekly:totals(sameWeek?raw.weekly:null),points:finiteInt(raw?.points,0,0,1e6),
+      claimedWeekly:onlyKnown(sameWeek?raw.claimedWeekly:null,QUESTS.weekly),
+      claimedMilestones:onlyKnown(raw?.claimedMilestones,QUESTS.milestones),
+      claimedPass:onlyKnown(raw?.claimedPass,SIEGE_PASS)
+    };
+  }
+  function questProgress(career,group,quest,waves){
+    if(quest.stat==='night')return waves;
+    return (group==='weekly'?career.weekly:career.totals)[quest.stat];
+  }
+  function questClaims(career,group){
+    return group==='weekly'?career.claimedWeekly:career.claimedMilestones;
+  }
+  function claimQuest(save,group,id,waves,week=raceWeek()){
+    if(!Object.hasOwn(QUESTS,group))return null;
+    const quest=QUESTS[group].find(item=>item.id===id);
+    const career=sanitizeCareer(save.career,week),claimed=questClaims(career,group);
+    if(!quest||claimed.includes(id)||!(questProgress(career,group,quest,waves)>=quest.target))return null;
+    claimed.push(id);
+    career.points=Math.min(career.points+1,1e6);
+    return {...save,career,coins:Math.min(save.coins+quest.coins,999999999)};
+  }
+  function claimPass(save,id){
+    const tier=SIEGE_PASS.find(item=>item.id===id);
+    const career=sanitizeCareer(save.career);
+    if(!tier||career.points<tier.points||career.claimedPass.includes(id))return null;
+    career.claimedPass.push(id);
+    const looks=sanitizeLooks(save.looks);
+    if(tier.look&&!looks.owned[tier.type].includes(tier.look))looks.owned[tier.type].push(tier.look);
+    return {...save,career,looks,coins:Math.min(save.coins+(tier.coins||0),999999999)};
+  }
   function defaultSave(){
     return {coins:0,unlocked:1,best:0,xp:0,xpLevel:1,skillPoints:0,
       upgrades:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),
       ownedSkins:['soldier'],skin:'soldier',ownedWeapons:['pistol'],weapons:['pistol'],ownedPerks:[],perks:[],tutorialDone:false,tutorialSkipped:false,tutorialRewardClaimed:false,
-      looks:sanitizeLooks(),
+      looks:sanitizeLooks(),career:sanitizeCareer(),
       settings:{master:70,music:38,sfx:75,particles:75,shake:65,menuMotion:1,reducedMotion:0,joyX:6,joyY:7,fireX:6,fireY:8,joyRadius:33,joyDeadzone:18,keys:{up:'w',down:'s',left:'a',right:'d',fire:' ',pause:'p'}}};
   }
   function sanitizeSave(raw){
@@ -258,7 +316,7 @@
       ownedSkins,skin:ownedSkins.includes(s.skin)?s.skin:'soldier',ownedWeapons,
       weapons:validIds(s.weapons,WEAPONS).filter(id=>ownedWeapons.includes(id)).slice(0,3).length?validIds(s.weapons,WEAPONS).filter(id=>ownedWeapons.includes(id)).slice(0,3):['pistol'],
       ownedPerks,perks:validIds(s.perks,PERKS).filter(id=>ownedPerks.includes(id)).slice(0,2),
-      looks:sanitizeLooks(s.looks),
+      looks:sanitizeLooks(s.looks),career:sanitizeCareer(s.career),
       tutorialDone:!!s.tutorialDone,tutorialSkipped:!!s.tutorialSkipped,tutorialRewardClaimed:!!s.tutorialRewardClaimed,
       settings:{master:finiteInt(settings.master,d.settings.master,0,100),music:finiteInt(settings.music,d.settings.music,0,100),sfx:finiteInt(settings.sfx,d.settings.sfx,0,100),
         particles:finiteInt(settings.particles,d.settings.particles,0,100),shake:finiteInt(settings.shake,d.settings.shake,0,100),menuMotion:finiteInt(settings.menuMotion,d.settings.menuMotion,0,1),
@@ -293,5 +351,5 @@
     if(!s||typeof s!=='object'||!Number.isFinite(s.coins)||!Number.isFinite(s.unlocked)||!s.upgrades||typeof s.upgrades!=='object'||!Array.isArray(s.ownedWeapons)||!Array.isArray(s.ownedSkins)||!s.settings||typeof s.settings!=='object')throw new Error('Die Sicherungsdatei ist unvollständig oder beschädigt.');
     return sanitizeSave(s);
   }
-  return {LEVELS_PER_MAP,MAPS,MAX_LEVEL,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,WAVE_MODIFIERS,waveModifier,COMBO_WINDOW,advanceCombo,RACE,raceWeek,raceName,readGhost,rankGhosts,ghostPosition,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SKINS,POWERUPS,BOSS_PATTERNS,LOOK_PARTS,LOOK_ITEMS,SLOT_PRICES,freshSkin,sanitizeSkin,sanitizeLooks,unlockLook,joystickVector,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
+  return {LEVELS_PER_MAP,MAPS,MAX_LEVEL,TUTORIAL_REWARD,COMBAT,UPDATE_ID,freshMagazine,ENDLESS_MAP,ENDLESS,endlessInfo,createEndlessSave,sanitizeEndlessRecord,WAVE_MODIFIERS,waveModifier,COMBO_WINDOW,advanceCombo,RACE,raceWeek,raceName,readGhost,rankGhosts,ghostPosition,BACKUP_FORMAT,UPGRADES,WEAPONS,PERKS,SKINS,POWERUPS,BOSS_PATTERNS,LOOK_PARTS,LOOK_ITEMS,SLOT_PRICES,freshSkin,sanitizeSkin,sanitizeLooks,unlockLook,joystickVector,QUESTS,SIEGE_PASS,sanitizeCareer,questProgress,questClaims,claimQuest,claimPass,clamp,normalize,levelInfo,xpRequired,upgradeCost,pointCost,weaponInterval,waveSize,defaultSave,sanitizeSave,adminSave,sanitizeAdminOptions,completeTutorial,createBackup,readBackup};
 });
