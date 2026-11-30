@@ -1,7 +1,8 @@
-## Kürzeres Patch-Archiv
+## Skin-Studio, Themes und Touch-Steuerung
 
-- Die Anzeige konzentriert sich auf die zwei bisherigen Archiv-Einträge und die kommenden Updates.
-- Nachtgarten und kompakte Menüs bleiben im Spiel nachlesbar.
+- Eigene Stickman-Farben und Muster mit Live-Vorschau und drei Startplätzen.
+- Freischaltbare Hintergründe und Treffer-Effekte im Studio.
+- Unabhängige Touch-Eingaben für Joystick und Feuer sowie einstellbare Totzone und Joystick-Reichweite.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 
