@@ -1,7 +1,7 @@
-## Blätterbares Patch-Archiv
+## Kürzeres Patch-Archiv
 
-- Die Update-Anzeige lässt zwischen dem aktuellen Update und früheren Patch Notes wechseln.
-- Das Archiv bietet eine Versionsauswahl sowie Schaltflächen für neuere und ältere Einträge.
+- Die Anzeige konzentriert sich auf die zwei bisherigen Archiv-Einträge und die kommenden Updates.
+- Nachtgarten und kompakte Menüs bleiben im Spiel nachlesbar.
 
 **PC und Mac.** ZIP entpacken und `index.html` öffnen.
 
