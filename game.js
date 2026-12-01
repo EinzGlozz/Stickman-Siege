@@ -1657,13 +1657,16 @@
     for(const [property,value] of [['joy-left',s.joyX],['joy-bottom',s.joyY],['fire-right',s.fireX],['fire-bottom',s.fireY],['joy-range',s.joyRadius]]){
       app.style.setProperty(`--${property}`,`${value}%`);
     }
+    app.style.setProperty('--joy-scale',s.joySize/100);
+    app.style.setProperty('--fire-scale',s.fireSize/100);
     app.classList.toggle('motion-off',!s.menuMotion||reduceMotion());
     app.classList.toggle('reduce-motion',reduceMotion());
   }
   const sliderDefs={
     sound:[['master','GESAMTLAUTSTÄRKE',0,100],['music','MUSIK',0,100],['sfx','SFX',0,100]],
     graphics:[['particles','PARTIKELEFFEKTE',0,100],['shake','KAMERAWACKELN',0,100],['menuMotion','MENÜ-EFFEKTE',0,1],['reducedMotion','BEWEGUNG REDUZIEREN',0,1],['highContrast','HOHER KONTRAST FÜR GEFAHRENZONEN',0,1]],
-    mobile:[['aimAssist','ZIELHILFE',0,1],['joyX','JOYSTICK: ABSTAND LINKS',1,36],['joyY','JOYSTICK: ABSTAND UNTEN',1,36],['fireX','FEUER: ABSTAND RECHTS',1,36],['fireY','FEUER: ABSTAND UNTEN',1,36],['joyRadius','JOYSTICK-RADIUS',18,35],['joyDeadzone','JOYSTICK-TOTZONE',0,40]]
+    mobile:[['joySize','JOYSTICK-GRÖSSE',75,175],['fireSize','FEUERBUTTON-GRÖSSE',75,175],
+      ['aimAssist','ZIELHILFE',0,1],['joyX','JOYSTICK: ABSTAND LINKS',1,36],['joyY','JOYSTICK: ABSTAND UNTEN',1,36],['fireX','FEUER: ABSTAND RECHTS',1,36],['fireY','FEUER: ABSTAND UNTEN',1,36],['joyRadius','JOYSTICK-RADIUS',18,35],['joyDeadzone','JOYSTICK-TOTZONE',0,40]]
   };
   motionPreference?.addEventListener?.('change',applySettings);
   const keyDefs=[['up','NACH OBEN'],['down','NACH UNTEN'],['left','NACH LINKS'],['right','NACH RECHTS'],['fire','SCHIESSEN'],['pause','PAUSE']];
@@ -1677,7 +1680,7 @@
     if(backup)return;
     const card=document.createElement('div');card.className='settings-card';
     const headings={sound:'TON & MUSIK',graphics:'GRAFIK',mobile:'HANDY-STEUERUNG',keyboard:'PC-STEUERUNG'};
-    const descriptions={sound:'Stelle Musik und Spielgeräusche getrennt ein.',graphics:'Passe Effekte und die Sichtbarkeit von Angriffen an.',mobile:'Die Zielhilfe erfasst sichtbare Gegner. Ohne Hilfe zielst du mit der letzten Bewegungsrichtung.',keyboard:'Tippe eine Taste an und drücke die neue Taste.'};
+    const descriptions={sound:'Stelle Musik und Spielgeräusche getrennt ein.',graphics:'Passe Effekte und die Sichtbarkeit von Angriffen an.',mobile:'100 % passt sich dem Gerät an. Die Zielhilfe erfasst sichtbare Gegner. Ohne Hilfe zielst du mit der letzten Bewegungsrichtung.',keyboard:'Tippe eine Taste an und drücke die neue Taste.'};
     card.innerHTML=`<h3>${headings[state.settingsTab]}</h3><p>${descriptions[state.settingsTab]}</p>`;
     if(state.settingsTab==='keyboard'){
       for(const [id,label] of keyDefs){const row=document.createElement('div');row.className='key-row';row.innerHTML=`<span>${label}</span><button type="button" data-bind="${id}">${keyLabel(save.settings.keys[id])}</button>`;row.querySelector('button').onclick=()=>{armedBinding=id;row.querySelector('button').textContent='TASTE DRÜCKEN';};card.append(row);}

@@ -34,12 +34,20 @@ function gameHarness(options={}) {
   const context = {
     SiegeCore:C, SiegeAndroid:options.androidBridge, innerWidth:844, innerHeight:390, devicePixelRatio:1,
     document:{getElementById:el,createElement:()=>el(`created-${createdElements++}`),
-      querySelectorAll:selector=>selector==='#updatesScreen [data-patch]'?patchPages.map(([,patch,date],i)=>{
-        const page=el(`patch-page-${i}`);
-        page.dataset={patch,date};
-        page.classList.toggle=(name,hidden)=>{if(name==='hidden')page.hidden=hidden;};
-        return page;
-      }):[],addEventListener(){},hidden:false},
+      querySelectorAll(selector){
+        if(selector==='#settingsTabs button'){
+          const mobile=el('settingsMobileTab');
+          mobile.dataset={settingsTab:'mobile'};
+          return [mobile];
+        }
+        if(selector!=='#updatesScreen [data-patch]')return [];
+        return patchPages.map(([,patch,date],i)=>{
+          const page=el(`patch-page-${i}`);
+          page.dataset={patch,date};
+          page.classList.toggle=(name,hidden)=>{if(name==='hidden')page.hidden=hidden;};
+          return page;
+        });
+      },addEventListener(){},hidden:false},
     localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>{if(options.rejectWrites)throw new Error('Storage blocked');storage.set(key,value);},removeItem:key=>storage.delete(key)},
     location:{hostname:'localhost',search:''}, screen:{orientation:{lock:()=>Promise.resolve()}},
     performance:{now:()=>0}, requestAnimationFrame(){}, setTimeout(){},
@@ -242,6 +250,36 @@ test('browser reload retains earned progress, equipment, tutorial reward and set
   assert.match(second.el('progressText').textContent,/Level 02/);
   assert.equal(second.el('profileText').textContent,'SPIELER · LOKAL');
   assert.equal(storage.has('stickman-siege-storage-check'),false);
+});
+
+test('touch sizes can be changed independently during pause and survive a reload',()=>{
+  const legacy=C.defaultSave();
+  delete legacy.settings.joySize;
+  delete legacy.settings.fireSize;
+  const storage=new Map([['stickman-siege-v3',JSON.stringify(legacy)]]);
+  const first=gameHarness({storage});
+  assert.equal(first.el('app').style['--joy-scale'],1);
+  assert.equal(first.el('app').style['--fire-scale'],1);
+  first.qa.startLevel(1);
+  first.el('pauseBtn').onclick();
+  first.el('settingsFromPause').onclick();
+  first.el('settingsMobileTab').onclick();
+  const [joystick,fire]=first.el('settingsGrid').children.at(-1).children;
+  joystick.querySelector('input').oninput({target:{value:'125'}});
+  assert.equal(first.el('app').style['--fire-scale'],1);
+  fire.querySelector('input').oninput({target:{value:'175'}});
+  assert.equal(first.el('app').style['--joy-scale'],1.25);
+  assert.equal(first.el('app').style['--fire-scale'],1.75);
+  const reopened=gameHarness({storage});
+  assert.equal(reopened.el('app').style['--joy-scale'],1.25);
+  assert.equal(reopened.el('app').style['--fire-scale'],1.75);
+  const stored=JSON.parse(storage.get('stickman-siege-v3'));
+  const imported=C.readBackup(C.createBackup(stored));
+  assert.equal(imported.settings.joySize,125);
+  assert.equal(imported.settings.fireSize,175);
+  const bounded=C.sanitizeSave({settings:{joySize:10,fireSize:300}});
+  assert.equal(bounded.settings.joySize,75);
+  assert.equal(bounded.settings.fireSize,175);
 });
 
 test('blocked local storage is visible and failed writes keep the old stored save',()=>{

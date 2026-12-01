@@ -19,7 +19,7 @@
 /* The tutorial stays between the controls at the bottom of the arena. */
 .tutorial-screen{z-index:5;pointer-events:none}
 .tutorial-card{
-  --tutorial-gutter:max(calc(8vw + var(--control-size) + 10px),calc(max(env(safe-area-inset-left),env(safe-area-inset-right)) + var(--control-size) + 18px));
+  --tutorial-gutter:calc(max(var(--joy-inset) + var(--joy-size),var(--fire-inset) + var(--fire-size)) + 16px);
   position:absolute;bottom:max(6px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
   width:min(342px,calc(100% - 2 * var(--tutorial-gutter)));padding:6px 8px 6px 10px;
   display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:3px 6px;
@@ -428,11 +428,30 @@
 #studioStatus{color:#a6f5e3}
 #studioStatus:empty{display:none}
 
-#app{--control-size:clamp(76px,28vmin,112px);--knob-size:calc(var(--control-size)*.41);--hud-left:max(8px,env(safe-area-inset-left));--hud-right:max(8px,env(safe-area-inset-right));--hud-top:max(8px,env(safe-area-inset-top))}
-.joystick{width:var(--control-size);height:var(--control-size);left:min(max(var(--joy-left,6%),calc(env(safe-area-inset-left) + 9px)),calc(50% - var(--control-size) - 8px));bottom:max(var(--joy-bottom,7%),calc(env(safe-area-inset-bottom) + 9px))}
+#app{
+  --control-base:clamp(76px,28vmin,160px);
+  --control-top:clamp(136px,26dvh,180px);
+  --control-bottom:max(12px,calc(env(safe-area-inset-bottom) + 10px));
+  --control-height:calc(100dvh - var(--control-top));
+  --control-max:min(29vw,max(48px,calc(var(--control-height) - var(--control-bottom))));
+  --control-room:calc(50vw - 12px);
+  --joy-edge:calc(env(safe-area-inset-left) + 12px);
+  --fire-edge:calc(env(safe-area-inset-right) + 12px);
+  --joy-size:min(calc(var(--control-base) * var(--joy-scale,1)),var(--control-max),max(48px,calc(var(--control-room) - var(--joy-edge) - 16px)));
+  --fire-size:min(calc(var(--control-base) * var(--fire-scale,1)),var(--control-max),max(48px,calc(var(--control-room) - var(--fire-edge) - 16px)));
+  --joy-inset:clamp(var(--joy-edge),var(--joy-left,6%),calc(var(--control-room) - var(--joy-size) - 16px));
+  --fire-inset:clamp(var(--fire-edge),var(--fire-right,6%),calc(var(--control-room) - var(--fire-size) - 16px));
+  --knob-size:calc(var(--joy-size) * .41);
+  --hud-left:max(8px,env(safe-area-inset-left));
+  --hud-right:max(8px,env(safe-area-inset-right));
+  --hud-top:max(8px,env(safe-area-inset-top));
+}
+#app:has(.tutorial-screen:not(.hidden,.completed)){--control-room:calc(50vw - min(112px,22vw))}
+.joystick{width:var(--joy-size);height:var(--joy-size);left:var(--joy-inset);bottom:clamp(var(--control-bottom),var(--joy-bottom,7%),calc(var(--control-height) - var(--joy-size)))}
 .joystick::after{inset:calc(50% - var(--joy-range,33%))}
 .joystick-knob{width:var(--knob-size);height:var(--knob-size);top:calc(50% - var(--knob-size)/2);left:calc(50% - var(--knob-size)/2)}
-.fire-button{width:var(--control-size);height:var(--control-size);right:min(max(var(--fire-right,6%),calc(env(safe-area-inset-right) + 9px)),calc(50% - var(--control-size) - 8px));bottom:max(var(--fire-bottom,8%),calc(env(safe-area-inset-bottom) + 9px))}
+.fire-button{width:var(--fire-size);height:var(--fire-size);right:var(--fire-inset);bottom:clamp(var(--control-bottom),var(--fire-bottom,8%),calc(var(--control-height) - var(--fire-size)))}
+.fire-button span{font-size:clamp(24px,calc(var(--fire-size) * .32),76px)}
 .reduce-motion .combo-badge,.reduce-motion .fire-button{animation:none}
 @media(max-width:960px){
   .hud{padding:var(--hud-top) var(--hud-right) max(8px,env(safe-area-inset-bottom)) var(--hud-left)}

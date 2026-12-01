@@ -1,4 +1,4 @@
-# Stickman Siege · Version 26
+# Stickman Siege · Version 27
 
 Ein 2D-Stickman-Shooter für Handy und Computer. Du kämpfst gegen Zombies, Skelette, Ghule, Golems, Geister und Dämonen, sammelst Münzen, XP und animierte Powerups, kaufst Upgrades und besiegst Kartenbosse.
 
@@ -14,9 +14,13 @@ Die Web-Version läuft lokal in deinem Browser. Spielstände und Einstellungen b
 | --- | --- |
 | **Android** | Den Spiel-Link in **Chrome** öffnen → Menü **⋮** → **App installieren** oder **Zum Startbildschirm hinzufügen**. |
 | **iPhone / iPad** | Den Spiel-Link in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**. |
-| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v26.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
+| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v27.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
 
 Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusätzlich eine ältere [Test-APK mit Nachtgarten](https://github.com/EinzGlozz/Stickman-Siege/blob/codex/android-apk/README-ANDROID.md). Die jüngsten Änderungen sind in der Web-App und im aktuellen PC-ZIP enthalten.
+
+## Neu in v27
+
+- Joystick und Feuerbutton sind auf Tablets standardmäßig größer. Unter **Einstellungen → Handy-Steuerung** kannst du ihre Größen unabhängig auf 75–175 % stellen. Die Werte werden automatisch gespeichert. Bei wenig Platz kann das Spielfeld die tatsächliche Größe begrenzen.
 
 ## Neu in v26
 
@@ -34,10 +38,11 @@ Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusä
 - **Auswertung.** Nach Boss-Siegen und beendeten Nachtgarten-Läufen siehst du die beste Serie, Ausrüstungseffekte, Beute und den letzten gemeinsamen Wellenvergleich mit dem Geist.
 - **Sicherung.** Das Spiel ergänzt bei älteren lokalen Daten `schemaVersion: 1`. Das JSON-Backup-Format bleibt kompatibel. Eine Vorschau geht der Wiederherstellung voraus, und ein vorheriger Stand lässt sich zurückholen. Ein unbekanntes Schema bleibt lokal geschützt.
 
-## Releases v13 bis v26
+## Releases v13 bis v27
 
 | Version | Änderungen |
 | --- | --- |
+| [v27](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v27) | Skalierbare Touch-Steuerung für Handy und Tablet |
 | [v26](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v26) | Meisterschaft, Boss-Phasen, Zieltest und Medaillen |
 | [v25](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v25) | Synergien, Wochenmutatoren und Spielstand-Migration |
 | [v24](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v24) | Kompaktes Tutorial |
