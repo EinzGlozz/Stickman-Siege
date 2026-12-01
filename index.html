@@ -12,7 +12,7 @@
   <link rel="icon" type="image/svg+xml" href="icon.svg">
   <link rel="apple-touch-icon" href="icon-192.png">
   <title>Stickman Siege</title>
-  <link rel="stylesheet" href="style.css?v=26">
+  <link rel="stylesheet" href="style.css?v=27">
 </head>
 <body>
 <main id="app">
@@ -155,7 +155,10 @@
         <button id="updatesClose" class="updates-close" type="button" aria-label="Update-Anzeige schließen">×</button>
       </header>
       <!-- Keep the archive in release order, newest first. -->
-      <ul class="updates-list" data-patch="v26 · Meisterschaft und Medaillen" data-date="30.11.2026">
+      <ul class="updates-list" data-patch="v27 · Größere Touch-Steuerung" data-date="01.12.2026">
+        <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Touch-Steuerung</strong><ul class="update-points"><li>Größere Spielbuttons auf Tablets</li><li>Joystick und Feuerbutton getrennt skalierbar</li></ul></div></li>
+      </ul>
+      <ul class="updates-list hidden" data-patch="v26 · Meisterschaft und Medaillen" data-date="30.11.2026">
         <li class="update-item"><img class="update-thumb" src="assets/patch-fire.svg" width="48" height="48" alt=""><div><strong>Waffen-Meisterschaft</strong><ul class="update-points"><li>Fünf Stufen pro Waffe mit kleinen Schadensboni</li><li>Zielpuppen mit DPS im Admin-Labor</li></ul></div></li>
         <li class="update-item"><img class="update-thumb" src="assets/patch-garden.svg" width="48" height="48" alt=""><div><strong>Bosse &amp; Medaillen</strong><ul class="update-points"><li>Kartenbosse wechseln ab halbem Leben in Phase 2</li><li>Sechs Medaillen für Boss-Siege, Kill-Serien und Nachtgarten-Wellen</li></ul></div></li>
       </ul>
@@ -302,7 +305,7 @@
     <p>Drehe dein Gerät, um weiterzuspielen.</p>
   </div>
 </main>
-<script src="core.js?v=26" defer></script><script src="game.js?v=26" defer></script>
+<script src="core.js?v=27" defer></script><script src="game.js?v=27" defer></script>
 <script>if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
 </body>
 </html>

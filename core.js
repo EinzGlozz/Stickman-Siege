@@ -39,7 +39,7 @@
   }
   const TUTORIAL_REWARD = 300;
   const COMBAT={magazineSize:5,reloadSeconds:1.8,normalIntervalScale:1.5,minNormalInterval:.24,rapidIntervalMultiplier:.75,minRapidInterval:.20,rapidDuration:4};
-  const UPDATE_ID='v26';
+  const UPDATE_ID='v27';
   function freshMagazine(){return{ammo:COMBAT.magazineSize,reloadTimer:0};}
   function reloadProgress(remaining){return clamp(1-remaining/COMBAT.reloadSeconds,0,1);}
   const ENDLESS_MAP={id:'garden',name:'NACHTGARTEN',subtitle:'Glasruinen unter ewiger Nacht',ground:'#102d2b',tile:'#1c423b',line:'#397d7945',accent:'#d6b879',cover:'#31594b',edge:'#91bbaa',boss:'GLASWURZEL'};
@@ -389,7 +389,7 @@
       upgrades:Object.fromEntries(UPGRADES.map(u=>[u.id,0])),
       ownedSkins:['soldier'],skin:'soldier',ownedWeapons:['pistol'],weapons:['pistol'],ownedPerks:[],perks:[],tutorialDone:false,tutorialSkipped:false,tutorialRewardClaimed:false,
       looks:sanitizeLooks(),career:sanitizeCareer(),mastery:sanitizeMastery(),medals:sanitizeMedals(),
-      settings:{master:70,music:38,sfx:75,particles:75,shake:65,menuMotion:1,reducedMotion:0,highContrast:0,aimAssist:1,joyX:6,joyY:7,fireX:6,fireY:8,joyRadius:33,joyDeadzone:18,keys:{up:'w',down:'s',left:'a',right:'d',fire:' ',pause:'p'}}};
+      settings:{master:70,music:38,sfx:75,particles:75,shake:65,menuMotion:1,reducedMotion:0,highContrast:0,aimAssist:1,joySize:100,fireSize:100,joyX:6,joyY:7,fireX:6,fireY:8,joyRadius:33,joyDeadzone:18,keys:{up:'w',down:'s',left:'a',right:'d',fire:' ',pause:'p'}}};
   }
   function sanitizeSave(raw){
     const d=defaultSave(),s=isRecord(raw)?raw:{};
@@ -417,6 +417,7 @@
         reducedMotion:finiteInt(settings.reducedMotion,d.settings.reducedMotion,0,1),
         highContrast:finiteInt(settings.highContrast,d.settings.highContrast,0,1),
         aimAssist:finiteInt(settings.aimAssist,d.settings.aimAssist,0,1),
+        joySize:finiteInt(settings.joySize,d.settings.joySize,75,175),fireSize:finiteInt(settings.fireSize,d.settings.fireSize,75,175),
         joyX:finiteInt(settings.joyX,d.settings.joyX,1,36),joyY:finiteInt(settings.joyY,d.settings.joyY,1,36),
         joyRadius:finiteInt(settings.joyRadius,d.settings.joyRadius,18,35),joyDeadzone:finiteInt(settings.joyDeadzone,d.settings.joyDeadzone,0,40),
         fireX:finiteInt(settings.fireX,d.settings.fireX,1,36),fireY:finiteInt(settings.fireY,d.settings.fireY,1,36),keys}

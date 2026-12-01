@@ -1,6 +1,6 @@
 const CACHE_PREFIX='stickman-siege-';
-const CACHE=CACHE_PREFIX+'v26';
-const FILES=['./','./index.html','./style.css?v=26','./core.js?v=26','./game.js?v=26','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./assets/patch-magazine.svg','./assets/patch-fire.svg','./assets/patch-garden.svg'];
+const CACHE=CACHE_PREFIX+'v27';
+const FILES=['./','./index.html','./style.css?v=27','./core.js?v=27','./game.js?v=27','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./assets/patch-magazine.svg','./assets/patch-fire.svg','./assets/patch-garden.svg'];
 
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
