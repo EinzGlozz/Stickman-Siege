@@ -1,0 +1,83 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Die Spielversion steht nur in release-manifest.json (höchster Eintrag).
+// versionCode = Version × 100 + androidBuild, damit eine reine App-Korrektur
+// derselben Spielversion erneut hochgeladen werden kann (-PandroidBuild=1 …).
+def releaseManifest = new JsonSlurper().parse(rootProject.file('../release-manifest.json'))
+def gameVersion = releaseManifest.versions.collect { it.version as int }.max()
+def androidBuild = (findProperty('androidBuild') ?: '0') as int
+
+// Upload-Schlüssel für Google Play: nur über Umgebungsvariablen (GitHub-Secrets), nie im Repository.
+def uploadKeystore = System.getenv('SIEGE_UPLOAD_KEYSTORE')
+
+android {
+    namespace = 'io.github.einzglozz.stickmansiege'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.einzglozz.stickmansiege'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = gameVersion * 100 + androidBuild
+        versionName = "${gameVersion}"
+    }
+
+    signingConfigs {
+        if (uploadKeystore) {
+            upload {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv('SIEGE_UPLOAD_STORE_PASSWORD')
+                keyAlias = System.getenv('SIEGE_UPLOAD_KEY_ALIAS')
+                keyPassword = System.getenv('SIEGE_UPLOAD_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            if (uploadKeystore) signingConfig = signingConfigs.upload
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+// Das Spiel selbst kommt unverändert aus dist/. Der Service Worker wird in der App nicht gebraucht.
+abstract class CopyWebGame extends DefaultTask {
+    @InputDirectory
+    abstract DirectoryProperty getWebDir()
+
+    @OutputDirectory
+    abstract DirectoryProperty getAssetsDir()
+
+    @Inject
+    abstract FileSystemOperations getFiles()
+
+    @TaskAction
+    void copy() {
+        files.sync {
+            from(webDir) {
+                exclude 'sw.js', '.nojekyll'
+            }
+            into(assetsDir.dir('www'))
+        }
+    }
+}
+
+def copyWebGame = tasks.register('copyWebGame', CopyWebGame) {
+    webDir = rootProject.layout.projectDirectory.dir('../dist')
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(copyWebGame) { it.assetsDir }
+    }
+}

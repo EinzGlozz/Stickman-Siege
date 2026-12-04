@@ -573,7 +573,7 @@
 }
 
 .hud-notices{
-  position:absolute;top:calc(var(--hud-top) + 58px);left:var(--hud-left);right:var(--hud-right);
+  position:absolute;top:calc(var(--hud-top) + 100px);left:var(--hud-left);right:var(--hud-right);
   display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
 }
 .hud-notices .run-tags{min-width:0;display:grid;justify-items:start;gap:4px}

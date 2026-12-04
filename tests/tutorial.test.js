@@ -60,7 +60,7 @@ function gameHarness(options={}) {
   const qa=context.__SIEGE_QA__;
   function key(name,down){listeners.get(down?'keydown':'keyup')({key:name,preventDefault(){}});}
   function resizeTo(width,height,dpr=1){viewport={width,height};context.innerWidth=width;context.innerHeight=height;context.devicePixelRatio=dpr;for(const notify of observers)notify();}
-  return {qa,key,el,storage,resizeTo,emit:(name,event)=>listeners.get(name)?.(event),transform:()=>transform};
+  return {qa,key,el,storage,resizeTo,emit:(name,event)=>listeners.get(name)?.(event),transform:()=>transform,back:()=>context.SiegeApp.back()};
 }
 
 function finishTraining(h) {
@@ -439,7 +439,7 @@ test('Android backup bridge exports the normal player profile, including from ad
   const original=C.defaultSave();original.coins=42;original.upgrades.damage=3;
   const storage=new Map([['stickman-siege-v3',JSON.stringify(original)]]);
   let exported;
-  const h=gameHarness({storage,androidBridge:{saveBackup:json=>{exported=JSON.parse(json);}}});
+  const h=gameHarness({storage,androidBridge:{saveFile:(name,json)=>{exported=JSON.parse(json);assert.match(name,/^Stickman-Siege-Spielstand-\d{4}-\d{2}-\d{2}\.json$/);}}});
   h.el('adminProfileBtn').onclick();h.el('saveExportBtn').onclick();
   assert.equal(exported.format,'stickman-siege-save');assert.equal(exported.version,1);
   assert.equal(exported.save.coins,42);assert.equal(exported.save.upgrades.damage,3);
@@ -838,4 +838,56 @@ test('campaign progress can be claimed through the quest and pass screens after 
   blocked.el('passBtn').onclick();blocked.el('careerCards').children[0].children.at(-1).onclick();
   assert.equal(blocked.qa.snapshot().coins,0);
   assert.match(blocked.el('careerStatus').textContent,/Speichern/);
+});
+
+test('the Android back gesture pauses fights, resumes them and leaves panels before the app may close',()=>{
+  const profile=C.defaultSave();profile.tutorialDone=true;
+  const h=gameHarness({storage:new Map([['stickman-siege-v3',JSON.stringify(profile)]])});
+  assert.equal(h.qa.snapshot().screen,'updatesScreen');
+  assert.equal(h.back(),true);
+  assert.equal(h.qa.snapshot().screen,'menu');
+  assert.equal(h.back(),false,'main menu lets the app close');
+  for(const [button,screen] of [['shopBtn','shopScreen'],['levelsBtn','levelsScreen'],['settingsBtn','settingsScreen'],['raceBtn','raceScreen'],['questBtn','careerScreen']]){
+    h.el(button).onclick();
+    assert.equal(h.qa.snapshot().screen,screen);
+    assert.equal(h.back(),true,screen);
+    assert.equal(h.qa.snapshot().screen,'menu',screen);
+  }
+  h.qa.startLevel(1);
+  assert.equal(h.back(),true);
+  assert.equal(h.qa.snapshot().mode,'paused');
+  assert.equal(h.qa.snapshot().screen,'pauseScreen');
+  h.el('settingsFromPause').onclick();
+  assert.equal(h.back(),true);
+  assert.equal(h.qa.snapshot().screen,'pauseScreen','settings return to the pause screen');
+  assert.equal(h.back(),true);
+  assert.equal(h.qa.snapshot().mode,'playing');
+  assert.equal(h.qa.snapshot().screen,null);
+  h.qa.startTutorial(false);
+  assert.equal(h.back(),true,'training ignores the gesture instead of closing the app');
+  assert.equal(h.qa.snapshot().mode,'tutorial');
+});
+
+test('inside the Android app files are saved through the native bridge and the admin lab stays closed',async()=>{
+  const files=[];
+  const bridge={saveFile:(name,text)=>files.push({name,text})};
+  const h=gameHarness({androidBridge:bridge,navigator:{canShare:()=>true,share:async()=>{throw new Error('Web Share is not used in the app');}}});
+  h.el('updatesClose').onclick();
+  h.el('adminTrigger').emit('click',{});h.el('adminTrigger').emit('click',{});
+  assert.equal(h.qa.snapshot().screen,'menu');
+  assert.equal(h.qa.snapshot().adminMode,false);
+  h.qa.startEndless();
+  h.key('d',true);h.qa.step(.6);h.key('d',false);
+  h.qa.endWaveForTest();h.qa.step(1.3);
+  h.el('menuFromPause').onclick();h.el('resultMenu').onclick();h.el('raceBtn').onclick();
+  await h.el('raceShare').onclick();
+  assert.equal(files.length,1);
+  assert.match(files[0].name,/^Stickman-Siege-Geist-.+\.json$/);
+  assert.equal(C.readGhost(JSON.parse(files[0].text),C.raceWeek()).wave,1);
+  assert.match(h.el('raceStatus').textContent,/Dateiauswahl/);
+
+  const web=gameHarness();
+  web.el('updatesClose').onclick();
+  web.el('adminTrigger').emit('click',{});web.el('adminTrigger').emit('click',{});
+  assert.equal(web.qa.snapshot().screen,'adminScreen','the web version keeps the hidden lab');
 });

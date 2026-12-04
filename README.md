@@ -1,4 +1,4 @@
-# Stickman Siege · Version 27
+# Stickman Siege · Version 28
 
 Ein 2D-Stickman-Shooter für Handy und Computer. Du kämpfst gegen Zombies, Skelette, Ghule, Golems, Geister und Dämonen, sammelst Münzen, XP und animierte Powerups, kaufst Upgrades und besiegst Kartenbosse.
 
@@ -14,9 +14,21 @@ Die Web-Version läuft lokal in deinem Browser. Spielstände und Einstellungen b
 | --- | --- |
 | **Android** | Den Spiel-Link in **Chrome** öffnen → Menü **⋮** → **App installieren** oder **Zum Startbildschirm hinzufügen**. |
 | **iPhone / iPad** | Den Spiel-Link in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**. |
-| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v27.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
+| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v28.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
 
-Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusätzlich eine ältere [Test-APK mit Nachtgarten](https://github.com/EinzGlozz/Stickman-Siege/blob/codex/android-apk/README-ANDROID.md). Die jüngsten Änderungen sind in der Web-App und im aktuellen PC-ZIP enthalten.
+Android und iOS verwenden bis zum Play-Store-Start die installierbare Web-App.
+
+## Android-App
+
+Unter `android/` liegt die native App für Google Play: Sie zeigt dasselbe Spiel aus `dist/` offline in einer WebView an. Sie braucht keine Berechtigungen, auch keinen Internetzugriff. Die Zurück-Geste führt durch die Menüs und pausiert einen laufenden Kampf. Sicherungen und Geisterläufe speichert sie über die Android-Dateiauswahl. Das Admin-Labor ist in der App gesperrt.
+
+- **Bauen:** GitHub → **Actions → Android → Run workflow**. Das Artefakt enthält das AAB für Google Play, eine Debug-APK und den Lint-Bericht. Lokal mit JDK 21 und Android SDK 36: `cd android && ./gradlew bundleRelease assembleDebug`.
+- **Version:** `versionCode` = Spielversion × 100 + `-PandroidBuild` (Standard 0), `versionName` = Spielversion. Beides kommt aus `release-manifest.json`.
+- **Veröffentlichen:** Schritt für Schritt in [`store/PLAY_STORE.md`](store/PLAY_STORE.md), mit Upload-Schlüssel, Secrets, Formularantworten und Testphase. Store-Texte, Screenshots und Grafiken liegen in `store/`, die Datenschutzerklärung in `dist/datenschutz.html`.
+
+## Neu in v28
+
+- **Neue Helden.** Fallensteller, Nachtfalke, Sicheljäger, Felsbrecher, Funkentüftler und Sturmrufer ersetzen die bisherigen Helden-Skins mit eigenem Aussehen. Gekaufte und ausgerüstete Skins bleiben erhalten, Spezialattacken und Preise sind unverändert.
 
 ## Neu in v27
 
@@ -38,10 +50,11 @@ Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusä
 - **Auswertung.** Nach Boss-Siegen und beendeten Nachtgarten-Läufen siehst du die beste Serie, Ausrüstungseffekte, Beute und den letzten gemeinsamen Wellenvergleich mit dem Geist.
 - **Sicherung.** Das Spiel ergänzt bei älteren lokalen Daten `schemaVersion: 1`. Das JSON-Backup-Format bleibt kompatibel. Eine Vorschau geht der Wiederherstellung voraus, und ein vorheriger Stand lässt sich zurückholen. Ein unbekanntes Schema bleibt lokal geschützt.
 
-## Releases v13 bis v27
+## Releases v13 bis v28
 
 | Version | Änderungen |
 | --- | --- |
+| [v28](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v28) | Neue Helden-Skins mit eigenem Aussehen |
 | [v27](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v27) | Skalierbare Touch-Steuerung für Handy und Tablet |
 | [v26](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v26) | Meisterschaft, Boss-Phasen, Zieltest und Medaillen |
 | [v25](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v25) | Synergien, Wochenmutatoren und Spielstand-Migration |
@@ -134,7 +147,7 @@ Die Überprüfung und ihre Grenzen stehen in [gameforge/COMBAT_UPDATE_20261129.m
 - **Schwierigere Wellen:** Mehr Gegner pro Welle, etwas stärkere Gegner in späteren Wellen und längere normale Schusspausen. Dauerfeuer gibt einen begrenzten, vorübergehenden Tempovorteil.
 - **Beute und Entwicklung:** Jeder besiegte Gegner lässt Münzen und XP fallen. Dazu kommen zufällige Powerups wie 4 Sekunden Dauerfeuer, Unsterblichkeit, Doppelschaden, Super-Magnet und Zeitlupe.
 - **Ausrüstung:** Acht teurer werdende Upgrades, sechs Waffen, drei gleichzeitig ausrüstbare Waffen und zwei automatische Perks wie Pfeile, Ziegel oder Fußbälle.
-- **Skins:** Spider-Man, Batman, Wolverine, Hulk, Iron Man, Thor und Schattenninja kosten Münzen und besitzen eigene Spezialattacken und Animationen. Die Figuren sind Fan-Inhalte; es besteht keine Verbindung zu den Rechteinhabern.
+- **Helden-Skins:** Fallensteller, Nachtfalke, Sicheljäger, Felsbrecher, Funkentüftler, Sturmrufer und Schattenninja kosten Münzen und besitzen eigene Spezialattacken und Animationen. Bereits gekaufte Skins aus älteren Versionen bleiben erhalten.
 - **Steuerung und Klang:** Einstellbare Lautstärken für Musik und Effekte, frei belegbare Computertasten und anpassbare Positionen der Handy-Buttons. Die Musik wird im Browser erzeugt und wechselt im Bosskampf das Tempo.
 - **Admin-Testprofil:** Im versteckten Admin-Labor lässt sich ein lokales Testprofil mit unbegrenzten Ressourcen und allen Freischaltungen aktivieren. Es ist kein Online-Konto und bietet keine Zugriffssicherheit.
 
@@ -158,6 +171,17 @@ node --test tests/*.test.js
 python3 -m http.server 8765 --directory dist
 ```
 
-Der lokale Server läuft unter `http://localhost:8765`. Der bestehende GitHub-Workflow veröffentlicht ZIP und Patch Notes aus `release-manifest.json`. Das PC-ZIP enthält die zum Release gehörenden Dateien aus `dist/`.
+Der lokale Server läuft unter `http://localhost:8765`. Bei jedem Push und Pull Request prüft der Workflow **Tests** die Synchronisierung, die Syntax und die Node-Tests.
+
+### Neue Version
+
+Die Versionsnummer steht nur in `release-manifest.json`: Der höchste Eintrag ist die aktuelle Version. `node tools/sync-web.js` trägt sie in Cache-Namen und Asset-Links (`dist/sw.js`, `dist/index.html`), in `UPDATE_ID` (`dist/core.js`) sowie in Titel und ZIP-Link dieses README ein und spiegelt danach `dist/` ins Hauptverzeichnis.
+
+1. In `release-manifest.json` einen Eintrag mit neuer `version` und dem ZIP-Pfad ergänzen.
+2. Oben in `dist/index.html` die Patch Notes `data-patch="vNN · …"` und `release-notes/vNN.md` schreiben.
+3. `node tools/sync-web.js` ausführen und das PC-ZIP aus `dist/` unter dem eingetragenen Pfad ablegen.
+4. `node tools/sync-web.js --check` meldet fehlende Stellen, Patch Notes, Release Notes oder das ZIP.
+
+Der Workflow **Publish Stickman Siege versions** veröffentlicht ZIP und Release Notes, sobald eine Änderung an `release-manifest.json` auf `main` landet. Auf anderen Branches wird nichts veröffentlicht.
 
 `tools/generate_icons.py` erzeugt die App-Icons. Der Quellcode liegt auch im [GitHub-Repository](https://github.com/EinzGlozz/Stickman-Siege). GitHub Pages ist zusätzlich nutzbar, sobald es im Repository unter **Settings → Pages → Deploy from a branch → main / (root)** aktiviert wird.

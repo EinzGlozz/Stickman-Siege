@@ -1,6 +1,8 @@
 name: Publish Stickman Siege versions
 on:
   push:
+    branches:
+      - main
     paths:
       - release-manifest.json
   workflow_dispatch:
