@@ -16,7 +16,15 @@ Die Web-Version läuft lokal in deinem Browser. Spielstände und Einstellungen b
 | **iPhone / iPad** | Den Spiel-Link in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**. |
 | **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v28.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
 
-Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusätzlich eine ältere [Test-APK mit Nachtgarten](https://github.com/EinzGlozz/Stickman-Siege/blob/codex/android-apk/README-ANDROID.md). Die jüngsten Änderungen sind in der Web-App und im aktuellen PC-ZIP enthalten.
+Android und iOS verwenden bis zum Play-Store-Start die installierbare Web-App.
+
+## Android-App
+
+Unter `android/` liegt die native App für Google Play: Sie zeigt dasselbe Spiel aus `dist/` offline in einer WebView an. Sie braucht keine Berechtigungen, auch keinen Internetzugriff. Die Zurück-Geste führt durch die Menüs und pausiert einen laufenden Kampf. Sicherungen und Geisterläufe speichert sie über die Android-Dateiauswahl. Das Admin-Labor ist in der App gesperrt.
+
+- **Bauen:** GitHub → **Actions → Android → Run workflow**. Das Artefakt enthält das AAB für Google Play, eine Debug-APK und den Lint-Bericht. Lokal mit JDK 21 und Android SDK 36: `cd android && ./gradlew bundleRelease assembleDebug`.
+- **Version:** `versionCode` = Spielversion × 100 + `-PandroidBuild` (Standard 0), `versionName` = Spielversion. Beides kommt aus `release-manifest.json`.
+- **Veröffentlichen:** Schritt für Schritt in [`store/PLAY_STORE.md`](store/PLAY_STORE.md), mit Upload-Schlüssel, Secrets, Formularantworten und Testphase. Store-Texte, Screenshots und Grafiken liegen in `store/`, die Datenschutzerklärung in `dist/datenschutz.html`.
 
 ## Neu in v28
 

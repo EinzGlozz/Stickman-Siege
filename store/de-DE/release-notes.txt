@@ -1,0 +1,4 @@
+Erste Version im Play Store.
+• Sechs neue Helden mit eigenem Aussehen
+• Zurück-Geste führt durch die Menüs und pausiert laufende Kämpfe
+• Sicherungen und Geisterläufe über die Android-Dateiauswahl speichern
