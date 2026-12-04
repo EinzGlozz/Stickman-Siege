@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="siege_background">#080F1D</color>
+    <color name="icon_background">#0A1525</color>
+    <color name="siege_accent">#59E9E5</color>
+</resources>
