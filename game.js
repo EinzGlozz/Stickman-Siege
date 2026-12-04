@@ -2,6 +2,9 @@
   'use strict';
   const C=window.SiegeCore, $=id=>document.getElementById(id);
   if(!C) throw new Error('SiegeCore fehlt');
+  // In der Android-App stellt der native Rahmen window.SiegeAndroid bereit (Dateien speichern, Zurück-Geste).
+  const nativeApp=!!window.SiegeAndroid&&typeof window.SiegeAndroid.saveFile==='function';
+  function saveTextFile(filename,text){if(!nativeApp)return false;window.SiegeAndroid.saveFile(filename,text);return true;}
   const app=$('app'),canvas=$('game'),ctx=canvas.getContext('2d');
   const screens=['menu','levelsScreen','shopScreen','settingsScreen','adminScreen','tutorialScreen','pauseScreen','resultScreen','updatesScreen','raceScreen','studioScreen','careerScreen'];
   const profileKey='stickman-siege-v3';
@@ -557,6 +560,7 @@
     try{
       const ghost={...own,name:C.raceName($('raceAlias').value)};
       const filename=`Stickman-Siege-Geist-${ghost.week}-${ghost.mutator}.json`;
+      if(saveTextFile(filename,JSON.stringify(ghost))){$('raceStatus').textContent='Wähle den Speicherort in der Android-Dateiauswahl. Deine Freunde können die Datei unter „Datei öffnen“ laden.';return;}
       const file=new File([JSON.stringify(ghost)],filename,{type:'application/json'});
       if(navigator.canShare?.({files:[file]})){
         try{await navigator.share({files:[file],title:'Stickman Siege · Geisterlauf'});return;}
@@ -1760,9 +1764,10 @@
       const {combo,waves}=C.medalProgress(regular,endlessRecord);
     const backup={...C.createBackup({...regular,medals:{combo,waves}}),exportedAt:new Date().toISOString()};
       const json=JSON.stringify(backup,null,2);
-      if(window.SiegeAndroid&&typeof window.SiegeAndroid.saveBackup==='function'){window.SiegeAndroid.saveBackup(json);backupStatus('Wähle den Speicherort in der Android-Dateiauswahl.');return;}
+      const filename=`Stickman-Siege-Spielstand-${new Date().toISOString().slice(0,10)}.json`;
+      if(saveTextFile(filename,json)){backupStatus('Wähle den Speicherort in der Android-Dateiauswahl.');return;}
       const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
-      const link=document.createElement('a');link.href=url;link.download=`Stickman-Siege-Spielstand-${new Date().toISOString().slice(0,10)}.json`;
+      const link=document.createElement('a');link.href=url;link.download=filename;
       document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
       backupStatus('Sicherung des normalen Profils heruntergeladen. Bewahre die Datei sicher auf.');
     }catch{backupStatus('Die Sicherung konnte nicht heruntergeladen werden.');}
@@ -1958,7 +1963,7 @@
   }
   $('playBtn').onclick=()=>startLevel(Math.min(save.unlocked,C.MAX_LEVEL));$('levelsBtn').onclick=openLevels;$('shopBtn').onclick=()=>openShop(false);$('settingsBtn').onclick=()=>openSettings(false);$('tutorialBtn').onclick=()=>startTutorial(false);
   let lastAdminTap=-Infinity;
-  $('adminTrigger').addEventListener('click',()=>{if(state.screen!=='menu')return;const now=performance.now();if(now-lastAdminTap<420){lastAdminTap=-Infinity;openAdminPanel();}else lastAdminTap=now;});
+  $('adminTrigger').addEventListener('click',()=>{if(nativeApp||state.screen!=='menu')return;const now=performance.now();if(now-lastAdminTap<420){lastAdminTap=-Infinity;openAdminPanel();}else lastAdminTap=now;});
   $('adminTrigger').addEventListener('dblclick',e=>e.preventDefault());
   $('adminProfileBtn').onclick=changeProfile;
   $('adminLabBtn').onclick=startLab;
@@ -2044,6 +2049,17 @@
   },{passive:false});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){resetControls();if(state.mode==='playing')pause();}});
   addEventListener('pagehide',()=>{flushCareer();if(endlessRun)recordEndless();resetControls();});
+  function appBack(){
+    const screen=state.screen;
+    if(screen==='updatesScreen'){closeUpdates();return true;}
+    if(['raceScreen','studioScreen','careerScreen','resultScreen'].includes(screen)){openMenu();return true;}
+    if(['levelsScreen','shopScreen','settingsScreen','adminScreen'].includes(screen)){backFromPanel();return true;}
+    if(state.mode==='playing'){pause();return true;}
+    if(state.mode==='paused'&&screen==='pauseScreen'){resume();return true;}
+    if(state.mode==='tutorial')return true;
+    return screen!=='menu';
+  }
+  window.SiegeApp={back:appBack};
   if(location.hostname==='localhost'||location.hostname==='127.0.0.1')window.__SIEGE_QA__={
     snapshot:()=>({screen:state.screen,lab:!!labRun,playerBulletCount:bullets.length,shots:bullets.map(({kind,damage,pierce,bounce,splash,slow,chain})=>({kind,damage,pierce,bounce,splash,slow,chain})),mutator:raceRun?.mutator.id||'standard',bestCombo:state.bestCombo,endless:!!endlessRun,completedWaves:state.completedWaves||0,record:{...endlessRecord},upgrades:{...save.upgrades},weapons:[...save.weapons],skillPoints:save.skillPoints,mode:state.mode,level:state.level,map:state.info.map.id,wave:state.wave,eliteSlot:state.eliteSlot,eliteSpawned:state.eliteSpawned,lootCompass:state.lootCompass?{...state.lootCompass}:null,adminMode,adminOptions:{...adminOptions},tutorialStep:state.tutorialStep,tutorial:state.tutorial?{...state.tutorial}:null,
       player:player?{x:player.x,y:player.y,hp:player.hp,maxHp:player.maxHp,ammo:player.ammo,reloadTimer:player.reloadTimer,cooldowns:{...player.cooldowns},buffs:{...player.buffs}}:null,
