@@ -1,4 +1,4 @@
-# Stickman Siege · Version 27
+# Stickman Siege · Version 28
 
 Ein 2D-Stickman-Shooter für Handy und Computer. Du kämpfst gegen Zombies, Skelette, Ghule, Golems, Geister und Dämonen, sammelst Münzen, XP und animierte Powerups, kaufst Upgrades und besiegst Kartenbosse.
 
@@ -14,9 +14,13 @@ Die Web-Version läuft lokal in deinem Browser. Spielstände und Einstellungen b
 | --- | --- |
 | **Android** | Den Spiel-Link in **Chrome** öffnen → Menü **⋮** → **App installieren** oder **Zum Startbildschirm hinzufügen**. |
 | **iPhone / iPad** | Den Spiel-Link in **Safari** öffnen → **Teilen** → **Zum Home-Bildschirm** → **Hinzufügen**. |
-| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v27.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
+| **PC / Mac** | [Offline-Paket als ZIP herunterladen](downloads/Stickman-Siege-PC-v28.zip), entpacken und `index.html` öffnen. Das Browserfenster muss breiter als hoch sein. In Chrome oder Edge kann die Web-App über das Installationssymbol in der Adressleiste installiert werden. |
 
 Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusätzlich eine ältere [Test-APK mit Nachtgarten](https://github.com/EinzGlozz/Stickman-Siege/blob/codex/android-apk/README-ANDROID.md). Die jüngsten Änderungen sind in der Web-App und im aktuellen PC-ZIP enthalten.
+
+## Neu in v28
+
+- **Neue Helden.** Fallensteller, Nachtfalke, Sicheljäger, Felsbrecher, Funkentüftler und Sturmrufer ersetzen die bisherigen Helden-Skins mit eigenem Aussehen. Gekaufte und ausgerüstete Skins bleiben erhalten, Spezialattacken und Preise sind unverändert.
 
 ## Neu in v27
 
@@ -38,10 +42,11 @@ Android und iOS verwenden die installierbare Web-App. Für Android gibt es zusä
 - **Auswertung.** Nach Boss-Siegen und beendeten Nachtgarten-Läufen siehst du die beste Serie, Ausrüstungseffekte, Beute und den letzten gemeinsamen Wellenvergleich mit dem Geist.
 - **Sicherung.** Das Spiel ergänzt bei älteren lokalen Daten `schemaVersion: 1`. Das JSON-Backup-Format bleibt kompatibel. Eine Vorschau geht der Wiederherstellung voraus, und ein vorheriger Stand lässt sich zurückholen. Ein unbekanntes Schema bleibt lokal geschützt.
 
-## Releases v13 bis v27
+## Releases v13 bis v28
 
 | Version | Änderungen |
 | --- | --- |
+| [v28](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v28) | Neue Helden-Skins mit eigenem Aussehen |
 | [v27](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v27) | Skalierbare Touch-Steuerung für Handy und Tablet |
 | [v26](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v26) | Meisterschaft, Boss-Phasen, Zieltest und Medaillen |
 | [v25](https://github.com/EinzGlozz/Stickman-Siege/releases/tag/v25) | Synergien, Wochenmutatoren und Spielstand-Migration |
@@ -169,6 +174,6 @@ Die Versionsnummer steht nur in `release-manifest.json`: Der höchste Eintrag is
 3. `node tools/sync-web.js` ausführen und das PC-ZIP aus `dist/` unter dem eingetragenen Pfad ablegen.
 4. `node tools/sync-web.js --check` meldet fehlende Stellen, Patch Notes, Release Notes oder das ZIP.
 
-Der Workflow **Publish Stickman Siege versions** veröffentlicht ZIP und Release Notes, sobald `release-manifest.json` gepusht wird.
+Der Workflow **Publish Stickman Siege versions** veröffentlicht ZIP und Release Notes, sobald eine Änderung an `release-manifest.json` auf `main` landet. Auf anderen Branches wird nichts veröffentlicht.
 
 `tools/generate_icons.py` erzeugt die App-Icons. Der Quellcode liegt auch im [GitHub-Repository](https://github.com/EinzGlozz/Stickman-Siege). GitHub Pages ist zusätzlich nutzbar, sobald es im Repository unter **Settings → Pages → Deploy from a branch → main / (root)** aktiviert wird.

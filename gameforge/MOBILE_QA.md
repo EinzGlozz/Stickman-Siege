@@ -28,3 +28,8 @@ Der Desktopbrowser-Test des Skin-Studios umfasste Vorschau, Käufe, Reload und e
 - [ ] In einem Kartenbosskampf die Halbzeitansage und die engeren Angriffspausen mit reduziertem Bewegungsmodus prüfen.
 - [ ] Im Admin-Zieltest mehrere Waffen und Synergien ausprobieren. Anzeige, Messung zurücksetzen und Blick auf die Werte im normalen Profil prüfen.
 - [ ] Medaillen, Waffenzeilen und DPS-Anzeige in iOS Safari und Android Chrome im kurzen Querformat prüfen.
+
+## v28
+
+- [ ] Einen v27-Spielstand mit gekauftem und ausgerüstetem Helden-Skin laden. Der Skin muss als neuer Held aktiv bleiben, Münzen und andere Käufe unverändert.
+- [ ] Alle sechs neuen Helden im Studio und im Kampf ansehen und ihre Spezialattacke auslösen.

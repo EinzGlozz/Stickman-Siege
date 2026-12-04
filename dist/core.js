@@ -39,7 +39,7 @@
   }
   const TUTORIAL_REWARD = 300;
   const COMBAT={magazineSize:5,reloadSeconds:1.8,normalIntervalScale:1.5,minNormalInterval:.24,rapidIntervalMultiplier:.75,minRapidInterval:.20,rapidDuration:4};
-  const UPDATE_ID='v27';
+  const UPDATE_ID='v28';
   function freshMagazine(){return{ammo:COMBAT.magazineSize,reloadTimer:0};}
   function reloadProgress(remaining){return clamp(1-remaining/COMBAT.reloadSeconds,0,1);}
   const ENDLESS_MAP={id:'garden',name:'NACHTGARTEN',subtitle:'Glasruinen unter ewiger Nacht',ground:'#102d2b',tile:'#1c423b',line:'#397d7945',accent:'#d6b879',cover:'#31594b',edge:'#91bbaa',boss:'GLASWURZEL'};
