@@ -33,7 +33,7 @@ Version 9 wurde im lokalen Browser bei 568 × 320, 667 × 375 und 844 × 390 Pix
 
 In Version 8 wurde das versteckte Admin-Labor und der Profilwechsel geprüft.
 
-In Version 7 wurden Sicherungsmenü und Dateivorschau geprüft. Eine Testdatei mit 1234 Münzen, Wüste Level 2 und Spider-Man wurde eingespielt und anschließend per „Letzten Stand zurückholen“ rückgängig gemacht. Die Schaltfläche für den Download meldete Erfolg; ein tatsächlicher Dateidownload konnte im Testbrowser nicht als Datei abgefangen werden.
+In Version 7 wurden Sicherungsmenü und Dateivorschau geprüft. Eine Testdatei mit 1234 Münzen, Wüste Level 2 und einem gekauften Helden-Skin wurde eingespielt und anschließend per „Letzten Stand zurückholen“ rückgängig gemacht. Die Schaltfläche für den Download meldete Erfolg; ein tatsächlicher Dateidownload konnte im Testbrowser nicht als Datei abgefangen werden.
 
 In Version 6 wurden die dezente Startseitenfigur, alle vier Einstellungsreiter und der Weg Pause → Einstellungen → Pause sichtbar geprüft. Während der Rückkehr aus den Einstellungen blieb die Lebensanzeige bei 295/340; die Runde lief im Hintergrund nicht weiter. Der Reiterbereich wurde bei 844 × 390 geprüft.
 

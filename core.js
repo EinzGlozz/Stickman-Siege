@@ -216,12 +216,13 @@
   }
   const SKINS = [
     {id:'soldier',name:'SIEGE',cost:0,body:'#e6f9f8',accent:'#59e9e5',attack:'Pulsfeuer',power:'normal'},
-    {id:'spider',name:'SPIDER-MAN',cost:2200,body:'#ec514d',accent:'#4b88ed',attack:'Netzschuss',power:'web'},
-    {id:'bat',name:'BATMAN',cost:2700,body:'#31394c',accent:'#f4d45f',attack:'Batarang',power:'bat'},
-    {id:'wolverine',name:'WOLVERINE',cost:3100,body:'#f6cf50',accent:'#3b5b9d',attack:'Klauenhieb',power:'claw'},
-    {id:'hulk',name:'HULK',cost:3500,body:'#7bcb6c',accent:'#6a4c98',attack:'Schockwelle',power:'smash'},
-    {id:'iron',name:'IRON MAN',cost:3900,body:'#d34e48',accent:'#f7c75d',attack:'Repulsorstrahl',power:'laser'},
-    {id:'thor',name:'THOR',cost:4400,body:'#7c9dca',accent:'#f2cc80',attack:'Blitzkette',power:'lightning'},
+    // Die IDs stammen aus älteren Versionen und bleiben für vorhandene Spielstände unverändert.
+    {id:'spider',name:'FALLENSTELLER',cost:2200,body:'#c9783f',accent:'#62d6b5',attack:'Fangnetz',power:'web'},
+    {id:'bat',name:'NACHTFALKE',cost:2700,body:'#2f5566',accent:'#ff9a52',attack:'Falkenbumerang',power:'bat'},
+    {id:'wolverine',name:'SICHELJÄGER',cost:3100,body:'#8a5a3c',accent:'#cfe0ea',attack:'Sichelhieb',power:'claw'},
+    {id:'hulk',name:'FELSBRECHER',cost:3500,body:'#8f8170',accent:'#ffb347',attack:'Schockwelle',power:'smash'},
+    {id:'iron',name:'FUNKENTÜFTLER',cost:3900,body:'#3e8c86',accent:'#ffe08a',attack:'Funkenstrahl',power:'laser'},
+    {id:'thor',name:'STURMRUFER',cost:4400,body:'#5d6aa8',accent:'#bdf2ff',attack:'Blitzkette',power:'lightning'},
     {id:'ninja',name:'SCHATTENNINJA',cost:5200,body:'#56557c',accent:'#ba7df7',attack:'Schattenklinge',power:'shadow'}
   ];
   const POWERUPS = [

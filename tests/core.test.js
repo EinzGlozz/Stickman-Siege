@@ -385,3 +385,13 @@ test('graphics options load safely from older saves and stay within bounds', () 
   assert.equal(custom.settings.shake,0);
   assert.equal(custom.settings.menuMotion,0);
 });
+
+test('hero skins use original names while keeping the saved skin ids', () => {
+  assert.deepEqual(C.SKINS.map(skin=>skin.id),['soldier','spider','bat','wolverine','hulk','iron','thor','ninja']);
+  const licensed=/spider|bat ?man|batarang|wolverine|hulk|iron ?man|repulsor|\bthor\b|marvel|\bdc\b/i;
+  for(const skin of C.SKINS){
+    assert.doesNotMatch(skin.name,licensed,`${skin.id}: ${skin.name}`);
+    assert.doesNotMatch(skin.attack,licensed,`${skin.id}: ${skin.attack}`);
+  }
+  assert.equal(new Set(C.SKINS.map(skin=>skin.name)).size,C.SKINS.length);
+});
