@@ -158,6 +158,17 @@ node --test tests/*.test.js
 python3 -m http.server 8765 --directory dist
 ```
 
-Der lokale Server läuft unter `http://localhost:8765`. Der bestehende GitHub-Workflow veröffentlicht ZIP und Patch Notes aus `release-manifest.json`. Das PC-ZIP enthält die zum Release gehörenden Dateien aus `dist/`.
+Der lokale Server läuft unter `http://localhost:8765`. Bei jedem Push und Pull Request prüft der Workflow **Tests** die Synchronisierung, die Syntax und die Node-Tests.
+
+### Neue Version
+
+Die Versionsnummer steht nur in `release-manifest.json`: Der höchste Eintrag ist die aktuelle Version. `node tools/sync-web.js` trägt sie in Cache-Namen und Asset-Links (`dist/sw.js`, `dist/index.html`), in `UPDATE_ID` (`dist/core.js`) sowie in Titel und ZIP-Link dieses README ein und spiegelt danach `dist/` ins Hauptverzeichnis.
+
+1. In `release-manifest.json` einen Eintrag mit neuer `version` und dem ZIP-Pfad ergänzen.
+2. Oben in `dist/index.html` die Patch Notes `data-patch="vNN · …"` und `release-notes/vNN.md` schreiben.
+3. `node tools/sync-web.js` ausführen und das PC-ZIP aus `dist/` unter dem eingetragenen Pfad ablegen.
+4. `node tools/sync-web.js --check` meldet fehlende Stellen, Patch Notes, Release Notes oder das ZIP.
+
+Der Workflow **Publish Stickman Siege versions** veröffentlicht ZIP und Release Notes, sobald `release-manifest.json` gepusht wird.
 
 `tools/generate_icons.py` erzeugt die App-Icons. Der Quellcode liegt auch im [GitHub-Repository](https://github.com/EinzGlozz/Stickman-Siege). GitHub Pages ist zusätzlich nutzbar, sobald es im Repository unter **Settings → Pages → Deploy from a branch → main / (root)** aktiviert wird.
